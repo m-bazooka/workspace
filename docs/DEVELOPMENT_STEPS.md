@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.10 at the review stop (Sonnet 5.5). Pull request 7 is open and `main` is protected.
+**Status:** Done, pending review. Every definition-of-done box is checked with evidence from Step 0.11. Step 0.11 (Opus 5.5) is at the review stop on [pull request 8](https://github.com/m-bazooka/workspace/pull/8) from `docs/phase-0-sync`. Phase 0 closes when that pull request is approved and merged.
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -225,7 +225,7 @@ Objective: Every pull request is checked automatically.
 - [x] **Your action:** create the public GitHub repository and push `main` (no secrets needed for CI). Remote is `https://github.com/m-bazooka/workspace`. The push of `a7f5b34` ran Quality gates and CodeQL successfully.
 - [x] Open a first pull request to watch CI run; fix anything that fails. Pull request 7 passed Quality gates, Dependency review, and Analyze JavaScript and TypeScript.
 - [x] **Your action:** enable branch protection on `main` (require PR + passing CI). The three checks above are required, and the branch must be up to date. Approving reviews are not required.
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. Pull request 7 was merged; `a11977a` on `main` passed Quality gates and CodeQL.
 
 Files: `.github/workflows/ci.yml`, `.github/workflows/dependency-review.yml`, `.github/workflows/codeql.yml`, `.github/dependabot.yml`
 
@@ -239,26 +239,245 @@ Concepts: CI vs CD, quality gates, service containers, why CI uses `npm ci`, bra
 
 Objective: Close the phase with accurate documentation and a shared understanding.
 
-- [ ] Update `README.md` "Getting started" with the real commands, now that they work
-- [ ] Update `ARCHITECTURE.md` and `DATABASE_DESIGN.md` wherever implementation differed from the plan
-- [ ] Tick all Phase 0 boxes here; mark Phase 0 done
-- [ ] End-of-phase report and learning checkpoint
-- [ ] Plan Phase 1 steps in this file for review
+- [x] Update `README.md` "Getting started" with the real commands, now that they work. The commands were followed on a fresh clone in this step.
+- [x] Update `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, and `TESTING_STRATEGY.md` wherever implementation differed from the plan
+- [x] Tick all Phase 0 boxes here; mark Phase 0 done (each definition-of-done box below records its evidence)
+- [x] End-of-phase report and learning checkpoint (in the Step 0.11 pull request description)
+- [x] Plan Phase 1 steps in this file for review
 - [ ] ⏸ Review stop
 
-Files: `README.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md`, `docs/DEVELOPMENT_STEPS.md`
+Files: `README.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md`, `docs/TESTING_STRATEGY.md`, `docs/DEVELOPMENT_STEPS.md`
+
+Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage makes readiness return 500 Problem Details; the code returns 503 with the health JSON schema. The review also found that nothing migrates `workspace_test` yet. That is harmless with no business migrations, and Phase 1 step 1.1 fixes it. The work happened on branch `docs/phase-0-sync`, because `main` is protected.
 
 ### Phase 0 definition of done
 
 **Review model:** Opus 5.5. Checked only after steps 0.1–0.11 are complete.
 
-- [ ] On a fresh clone: `npm ci`, `npm run db:up`, `npm run db:migrate`, `npm run dev` start everything
-- [ ] `npm run format:check`, `lint`, `typecheck`, `test`, `build` all pass locally and in CI
-- [ ] The browser shows the API as healthy, and shows an error state when the API or database is down
-- [ ] No secrets in the repository
+- [x] On a fresh clone: `npm ci`, `npm run db:up`, `npm run db:migrate`, `npm run dev` start everything. Done on 2026-12-13 in a fresh clone of `a11977a` (its own Compose project and empty volume): `corepack npm ci`, copy `.env.example` to `.env`, `db:up` (Postgres healthy, `workspace_test` created), `db:migrate` (only `pgmigrations`), `corepack npm test` (27 tests passed), then `dev -w @workspace/api` and `dev -w @workspace/web`. There is no root `dev` script: the API and the web app start with two workspace commands, as the README says.
+- [x] `npm run format:check`, `lint`, `typecheck`, `test`, `build` all pass locally and in CI. Locally on 2026-12-13 at `a11977a`: all five passed (27 tests in 6 files). In CI: Quality gates passed on the push of `a11977a` to `main`. CI runs `tsc -b` once as `typecheck`, which is the same command as the root `build`, and also builds the web and API production artifacts.
+- [x] The browser shows the API as healthy, and shows an error state when the API or database is down. Checked on 2026-12-13 against the fresh clone at http://localhost:5173/: "API is ready / Database is up"; with Postgres stopped, readiness returned 503, liveness 200, and the page showed "API is not ready" with "Try again"; after Postgres restarted, Try again returned to ready; with the API stopped, the page showed "API is not ready".
+- [x] No secrets in the repository. `.env` is not tracked (only `.env.example`). The only passwords in tracked files are the local placeholder `workspace` (`.env.example`, CI service container) and a dummy test value. A scan of all history for common key formats (AWS, GitHub tokens, private keys) found nothing, and GitHub secret scanning reports no alerts.
 
 ---
 
-## Phases 1–12
+## Phase 1 — Registration, login, logout, current user
+
+**Status:** Planned, not started. Waiting for Alex to review this plan.
+
+**Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
+
+**Requirements covered:** AUTH-1 (register, password 12–128 characters), AUTH-2 (unique email, case-insensitive), AUTH-3 (login without revealing whether the email exists), AUTH-4 (logout invalidates the session on the server immediately). Endpoints from [ARCHITECTURE.md section 6](ARCHITECTURE.md#mvp-endpoints): `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`.
+
+**Why now:** every later feature needs to know who is calling. Organizations (Phase 2) need `req.user` to choose an owner.
+
+**Out of scope for Phase 1:** organizations and memberships (Phase 2; `/auth/me` returns the user only until then), password reset, profile editing, and change password (Phase 9), login rate limiting (AUTH-7, Phase 10 per [ARCHITECTURE.md section 13](ARCHITECTURE.md#13-development-phases)), "log out everywhere", and the OpenAPI document (ADR-0006; not yet assigned to a phase, decide at this review).
+
+**Models:** assigned by Alex when this plan is approved. The Phase 0 model table does not cover Phase 1.
+
+### Step 1.1 — Migrate the test database
+
+Objective: Integration tests run against a migrated `workspace_test`, locally and in CI, before the first table exists.
+
+- [ ] Add a root script that runs node-pg-migrate `up` against `TEST_DATABASE_URL` (same `apps/api/migrations` directory)
+- [ ] CI: run it after the existing `db:migrate` step, before `npm test`
+- [ ] Add a small test helper that truncates tables between test files ([TESTING_STRATEGY.md section 3](TESTING_STRATEGY.md#3-test-database-approach))
+- [ ] Verify: the script creates `pgmigrations` in `workspace_test`; CI passes
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: root `package.json` (script), `.github/workflows/ci.yml`, `apps/api/src/test/` (helper), `README.md` (new script)
+
+Concepts: why tests need the same schema as development, test isolation.
+
+### Step 1.2 — Migration: users and sessions
+
+Objective: The first business tables, exactly as designed in [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+- [ ] `db:migrate:create -- create-users-and-sessions` (SQL file with up and down)
+- [ ] `users`: `uuid` primary key (`gen_random_uuid()`), `email`, `display_name` (CHECK 1–100), `password_hash`, `created_at`, `updated_at`; unique index on `lower(email)`
+- [ ] `sessions`: `uuid` primary key, `user_id` (FK to `users`), `token_hash bytea` unique, `expires_at`, `last_seen_at`, `created_at`; index on `user_id`
+- [ ] Integration tests: duplicate email in another case is rejected by the database; a session cannot reference a user that does not exist; `display_name` outside 1–100 characters is rejected
+- [ ] Verify: `db:migrate`, `db:migrate:down`, `db:migrate` again on local Postgres; inspect with `psql`
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/migrations/<timestamp>_create-users-and-sessions.sql`, an integration test under `apps/api/src/`
+
+Concepts: functional unique index, `bytea`, why only a hash of the token is stored, up and down migrations.
+
+### Step 1.3 — Auth contracts
+
+Objective: One set of Zod schemas for the four auth endpoints, shared by API and web.
+
+- [ ] `packages/contracts/src/auth.ts`: register and login request schemas (email normalized, display name 1–100, password 12–128), the public user response schema (never a password hash)
+- [ ] A Problem Details schema with the optional `errors` list (ARCHITECTURE.md section 6), so the web app can read validation errors
+- [ ] Unit tests for valid and invalid payloads, including the password length limits
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `packages/contracts/src/auth.ts`, `packages/contracts/src/problem.ts`, their tests, `packages/contracts/src/index.ts`
+
+Concepts: one schema for validation and types, why response schemas are validated too.
+
+### Step 1.4 — API: `/api/v1` router, validation, and error types
+
+Objective: The plumbing every endpoint uses, without auth logic yet.
+
+- [ ] Mount an `/api/v1` router in `app.ts`
+- [ ] `middleware/validate.ts`: validates body, params, and query with a Zod schema; failure returns 422 Problem Details with `errors`
+- [ ] Add `ValidationError`, `UnauthorizedError` (401), `ForbiddenError` (403), `ConflictError` (409) to `shared/errors.ts`
+- [ ] Tests: 422 shape, existing 404 and 400 behavior unchanged
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/app.ts`, `apps/api/src/middleware/validate.ts`, `apps/api/src/shared/errors.ts`, tests
+
+Concepts: 400 vs 422, why validation is middleware and not controller code.
+
+### Step 1.5 — Password hashing
+
+Objective: Argon2id hashing behind two functions.
+
+- [ ] Install `argon2`; confirm the Docker image still builds (native module)
+- [ ] `modules/auth/password.ts`: `hashPassword`, `verifyPassword`
+- [ ] Unit tests: a hash verifies, a wrong password does not, two hashes of one password differ (salt)
+- [ ] Verify: Docker build passes locally
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/package.json`, `package-lock.json`, `apps/api/src/modules/auth/password.ts`, its test
+
+Concepts: hashing vs encryption, salt, why Argon2id is memory-hard.
+
+### Step 1.6 — Sessions and the `authenticate` middleware
+
+Objective: Create, look up, refresh, and delete server-side sessions.
+
+- [ ] Session token: 32 random bytes, base64url in the cookie, SHA-256 hash in the database
+- [ ] `modules/auth/session.repository.ts`: create, find a valid session by hash, update `last_seen_at` at most every few minutes, delete
+- [ ] Expiry: 7 days idle, 30 days absolute
+- [ ] Cookie options in one place: `HttpOnly`, `Secure` outside local development, `SameSite=Lax`, `Path=/`, no `Domain`. Choose how to read the cookie (a small cookie package or the header) and justify it in the step report
+- [ ] `middleware/authenticate.ts`: valid session → `req.user`; missing, unknown, or expired → 401
+- [ ] Integration tests: valid, expired (idle and absolute), and unknown sessions
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/modules/auth/session.ts`, `session.repository.ts`, `apps/api/src/middleware/authenticate.ts`, `apps/api/src/types/express.d.ts`, `apps/api/src/config/env.ts` (if a setting is needed), tests
+
+Concepts: authentication vs authorization, session fixation, idle vs absolute expiry.
+
+### Step 1.7 — CSRF protection
+
+Objective: Cross-site forms cannot trigger unsafe requests with the user's cookie.
+
+- [ ] `middleware/csrf.ts`: on `POST`, `PUT`, `PATCH`, `DELETE`, require an allowed `Origin` and the `X-Requested-With` header; otherwise 403 Problem Details
+- [ ] Allowed origin comes from configuration (validated in `env.ts`, documented in `.env.example`)
+- [ ] Tests: missing header → 403; foreign `Origin` → 403; same origin with header → passes; `GET` is not affected
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/middleware/csrf.ts`, `apps/api/src/config/env.ts`, `.env.example`, tests
+
+Concepts: what CSRF is, why `SameSite=Lax` alone is not enough, why a custom header works.
+
+### Step 1.8 — Register
+
+Objective: `POST /api/v1/auth/register` creates a user and logs them in.
+
+- [ ] `modules/auth/` routes, controller, service, user repository (four layers, ARCHITECTURE.md section 5)
+- [ ] Insert user and session in one transaction (`withTransaction`); set the cookie; `201` with the public user
+- [ ] Integration tests: success sets the cookie with the right flags; duplicate email in any case → 409; missing or weak fields → 422; the response never contains the password hash
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/modules/auth/auth.routes.ts`, `auth.controller.ts`, `auth.service.ts`, `user.repository.ts`, tests
+
+Concepts: why register is a transaction, mapping a unique-violation error to 409.
+
+### Step 1.9 — Login and logout
+
+Objective: `POST /api/v1/auth/login` and `POST /api/v1/auth/logout`.
+
+- [ ] Login: verify the password; on success create a new session (new token on every login) and set the cookie
+- [ ] Unknown email and wrong password return the same 401 body, and both run a password verification so timing is similar
+- [ ] Logout: delete the session row, clear the cookie, `204`
+- [ ] Integration tests: login success; identical 401s; logout makes the old cookie return 401 on the next request
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/modules/auth/*`, tests
+
+Concepts: account enumeration, why logout must be server-side.
+
+### Step 1.10 — Current user
+
+Objective: `GET /api/v1/auth/me` returns the logged-in user.
+
+- [ ] Route behind `authenticate`; returns the public user schema
+- [ ] Integration tests: 200 with a session, 401 without, 401 after logout
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/modules/auth/*`, tests
+
+Concepts: how the frontend learns who is logged in without reading the cookie.
+
+### Step 1.11 — Web: auth API layer
+
+Objective: Typed request functions and hooks for the four endpoints.
+
+- [ ] Extend `lib/api-client.ts`: JSON `POST`, the `X-Requested-With` header on unsafe methods, Problem Details parsed into `ApiError`
+- [ ] `features/auth/api.ts` and hooks: `useCurrentUser`, `useRegister`, `useLogin`, `useLogout` (TanStack Query; logout clears the cache)
+- [ ] Decide between MSW and a stubbed `fetch` for component tests ([TESTING_STRATEGY.md section 2](TESTING_STRATEGY.md#2-what-we-deliberately-do-not-mock))
+- [ ] Tests for the client and hooks
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/web/src/lib/api-client.ts`, `apps/web/src/features/auth/api.ts`, `apps/web/src/features/auth/hooks.ts`, tests
+
+Concepts: query keys and invalidation, why the browser never touches the session token.
+
+### Step 1.12 — Web: register, login, and a protected page
+
+Objective: The screens a user sees.
+
+- [ ] Install React Hook Form and the Zod resolver; add only the shadcn components these forms need
+- [ ] `/register` and `/login` pages using the shared contract schemas; show field errors from 422 and a single message for 401 and 409
+- [ ] A protected route: logged out → `/login`; logged in → a minimal page with the user's name and a Log out button
+- [ ] Component tests: validation messages, submit, server errors, redirect when logged out
+- [ ] Verify in the browser: register, reload (still logged in), log out, log in, wrong password, duplicate email, keyboard-only use
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/web/package.json`, `apps/web/src/app/router.tsx`, `apps/web/src/features/auth/*`, `apps/web/src/components/ui/*` (generated), tests
+
+Concepts: client validation as feedback, server validation as the rule; protected routes.
+
+### Step 1.13 — Phase review and documentation sync
+
+Objective: Close Phase 1 with accurate documentation.
+
+- [ ] Update `README.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, and `TESTING_STRATEGY.md` where the implementation differs from the plan
+- [ ] Tick Phase 1 boxes only with evidence
+- [ ] End-of-phase report and learning checkpoint
+- [ ] Plan Phase 2 steps in this file for review
+- [ ] ⏸ Review stop
+
+Files: `README.md`, `docs/*.md`, `docs/DEVELOPMENT_STEPS.md`
+
+### Phase 1 definition of done
+
+- [ ] In the browser: register, reload and stay logged in, log out, log in again; a wrong password and a duplicate email show clear errors
+- [ ] Every Authentication and CSRF scenario in [TESTING_STRATEGY.md section 4](TESTING_STRATEGY.md#4-required-scenarios-per-area) has a passing test, except login rate limiting (Phase 10)
+- [ ] No API response contains a password hash or a session token in its body
+- [ ] Migrations apply to an empty database in CI and roll back locally
+- [ ] `format:check`, `lint`, `typecheck`, `test`, `build`, and the Docker build pass locally and in CI
+
+⏸ **Review:** work on Phase 1 starts only after Alex approves this plan.
+
+---
+
+## Phases 2–12
 
 Planned here before each phase starts, following the same format.

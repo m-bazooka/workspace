@@ -1,6 +1,6 @@
 # WorkSpace — Architecture
 
-Status: Draft v1 (kickoff). Decisions with lasting impact are recorded in [`adr/`](adr/).
+Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11: sections 3, 5, 6, 9, and 11 now describe what was built where it differs from the plan. Later-phase sections are still the plan. Decisions with lasting impact are recorded in [`adr/`](adr/).
 
 ## 1. Architecture style
 
@@ -56,11 +56,21 @@ workspace/
 ├─ infra/
 │  └─ terraform/            AWS infrastructure (added in Phase 11)
 ├─ docs/                    Requirements, architecture, database, testing, ADRs
-├─ .github/workflows/       CI and CD pipelines
+├─ docker/postgres/init.sql Creates the workspace_test database when the local volume is first created
+├─ .github/
+│  ├─ workflows/            ci.yml, dependency-review.yml, codeql.yml (CD added in Phase 11)
+│  └─ dependabot.yml        Weekly updates: npm, GitHub Actions, API Docker base image
 ├─ docker-compose.yml       Local PostgreSQL + Mailpit
 ├─ .env.example             Documented configuration, no real secrets
 └─ package.json             Workspace root: shared scripts and dev tooling
 ```
+
+Builds (as implemented in Phase 0):
+
+- `tsc -b` (the root `typecheck` and `build` scripts) type-checks every project through project references and emits **declarations only**. It never produces runnable JavaScript.
+- Runnable API JavaScript comes from `packages/contracts/tsconfig.build.json` and `apps/api/tsconfig.build.json`, run in that order. The Docker image and CI both do this.
+- `@workspace/contracts` exports TypeScript source by default, so `tsx`, Vite, and Vitest read `src/index.ts` directly. Under the `production` export condition it resolves to `dist/index.js`. Node uses that only when started with `--conditions=production`, as the API's `start` script and the Docker image do.
+- The web bundle is built by `npm run build -w @workspace/web` into `apps/web/dist/client`, apart from the declaration output in `apps/web/dist`.
 
 Why a monorepo: frontend and backend share API contracts. A change to a request schema, its validation, the backend, the frontend, and the tests can land in one pull request and one CI run. With separate repos we would need to publish and version a contracts package.
 
@@ -129,14 +139,14 @@ Deliberate differences from the screenshot: Inbox/Calendar/Reports and KPI spark
 ```
 apps/api/src/
 ├─ server.ts                Starts HTTP server, handles shutdown signals
-├─ app.ts                   Builds the Express app (used by server.ts and by tests)
+├─ app.ts                   Builds the Express app (used by server.ts and by tests); registers pino-http
 ├─ config/env.ts            Reads and validates environment variables with Zod; fails fast
 ├─ db/
 │  ├─ pool.ts               pg Pool
-│  ├─ transaction.ts        withTransaction(fn): BEGIN / COMMIT / ROLLBACK
-│  └─ migrations/           node-pg-migrate files
+│  └─ transaction.ts        withTransaction(fn): BEGIN / COMMIT / ROLLBACK
+├─ health/health.routes.ts  Readiness handler (SELECT 1); liveness is inline in app.ts
 ├─ middleware/
-│  ├─ request-id.ts, http-logger.ts
+│  ├─ request-id.ts
 │  ├─ authenticate.ts       session cookie → req.user (or 401)
 │  ├─ require-org-member.ts :orgId + req.user → req.membership (or 404)
 │  ├─ validate.ts           Zod validation of params, query, body
@@ -154,6 +164,8 @@ apps/api/src/
 ├─ shared/errors.ts         AppError subclasses: NotFound, Forbidden, Conflict, ValidationError
 └─ openapi.ts               Registers contract schemas and routes into the OpenAPI document
 ```
+
+Built in Phase 0: `server.ts`, `app.ts`, `config/env.ts`, `db/`, `health/`, `middleware/request-id.ts`, `middleware/error-handler.ts`, and `shared/errors.ts` (`AppError`, `NotFoundError`, `InvalidJsonError`). Everything else above is the plan for later phases. Two places differ from the original plan. Migrations live in `apps/api/migrations/`, outside `src/`, so they are not compiled and the Docker image copies them as they are. There is no `http-logger.ts`: `app.ts` registers `pino-http` directly, with the request ID and redaction of the `authorization` and `cookie` headers.
 
 Layer responsibilities and the rule each layer follows:
 
@@ -241,6 +253,8 @@ Concurrency: tasks and projects carry a `version` integer. `PATCH` requires the 
 
 The generated OpenAPI document (`/api/docs` in non-production) is the detailed, always-current specification.
 
+Health endpoints do not use Problem Details. `GET /health/live` returns `200 { status: "ok" }` without touching the database. `GET /health/ready` runs `SELECT 1` and returns `200` with `{ status: "ok", version, checks: { database: "up" } }`. When the database is unreachable it returns `503` with the same JSON schema (`status: "error"`, `checks.database: "down"`), so load balancers and the status page read one shape.
+
 ## 7. Authentication and security
 
 ### Authentication vs authorization
@@ -294,22 +308,27 @@ See [TESTING_STRATEGY.md](TESTING_STRATEGY.md).
 
 ## 9. CI/CD
 
-GitHub flow: `main` is always deployable; work happens on short-lived feature branches merged by pull request. `main` is protected: CI must pass and the PR must be approved.
+GitHub flow: `main` is always deployable; work happens on short-lived feature branches merged by pull request. The repository is public at https://github.com/m-bazooka/workspace.
 
-### CI (`.github/workflows/ci.yml`, on pull request and push to main)
+`main` is protected. Direct pushes are rejected. A pull request must pass three required checks: `Quality gates` (CI), `Dependency review`, and `Analyze JavaScript and TypeScript` (CodeQL). The branch must also be up to date with `main`. Approving reviews are not required.
+
+### CI (`.github/workflows/ci.yml`, job `Quality gates`, on pull request and push to main)
 
 | Stage | What it proves |
 |-------|----------------|
-| `npm ci` | The lockfile installs reproducibly |
+| `corepack enable`, `npm ci` | The lockfile installs reproducibly with the pinned npm 11.21.3 |
 | `prettier --check` | Formatting is consistent |
 | `eslint` | No known bug patterns or banned constructs |
 | `tsc -b` | All packages type-check together, including shared contracts |
-| Unit + component tests (Vitest) | Logic and components behave |
-| Integration tests against a Postgres service container | Migrations apply, SQL is correct, API enforces auth and tenancy |
-| Build web + api | Production artifacts build |
+| Create `workspace_test` with `psql` | The service container does not run `docker/postgres/init.sql`, so CI creates the test database itself |
+| Write a runner-only `.env`, then `npm run db:migrate` | Migrations apply to an empty database (`db:migrate` reads `.env` through `node --env-file`) |
+| `npm test` (one Vitest run against the Postgres service container) | Unit, component, and integration tests together: logic, components, SQL, and API behavior (later: auth and tenancy) |
+| Build web (`npm run build -w @workspace/web`) + API (`tsc -p` on both `tsconfig.build.json` files) | Production artifacts build |
 | Docker image build (no push) | Dockerfile is valid |
-| `npm audit --audit-level=high`, Dependency Review, CodeQL | No known high-severity vulnerabilities introduced |
+| `npm audit --audit-level=high` | No known high-severity vulnerabilities in installed packages |
 | Playwright smoke suite (later phases) | Critical journeys work end to end |
+
+Separate workflows: `.github/workflows/dependency-review.yml` (pull requests only; fails when a pull request adds a dependency with a known high-severity vulnerability; it needs the repository dependency graph, which is enabled) and `.github/workflows/codeql.yml` (pull requests, pushes to `main`, and weekly). `.github/dependabot.yml` opens weekly update pull requests for npm, GitHub Actions, and the API's Docker base image. Image versions in `docker-compose.yml` are updated by hand.
 
 ### CD (`.github/workflows/deploy.yml`, on merge to main) — Phase 11
 
@@ -367,9 +386,9 @@ Cost (rough, us-east-1/eu-central-1 list prices, verify in the AWS Pricing Calcu
 
 | | Local | Staging | Production |
 |-|-------|---------|------------|
-| Frontend | Vite dev server (proxy `/api` → API) | S3 + CloudFront | S3 + CloudFront |
-| API | `tsx watch` on host | ECS Fargate (1 task) | ECS Fargate (2+ tasks, 2 AZs) |
-| Database | Postgres in Docker Compose | RDS single-AZ | RDS Multi-AZ, deletion protection |
+| Frontend | Vite dev server (proxy `/api` and `/health` → API) | S3 + CloudFront | S3 + CloudFront |
+| API | `tsx watch` on host (`127.0.0.1:3001`) | ECS Fargate (1 task) | ECS Fargate (2+ tasks, 2 AZs) |
+| Database | Postgres 17 in Docker Compose (host port 5433) | RDS single-AZ | RDS Multi-AZ, deletion protection |
 | Email | Mailpit (Docker) | SES sandbox | SES production |
 | Data | Synthetic seed | Synthetic seed | Real customer data |
 | Secrets | `.env` (git-ignored) | Secrets Manager | Secrets Manager |

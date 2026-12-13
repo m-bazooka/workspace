@@ -1,6 +1,6 @@
 # WorkSpace — Database Design
 
-Status: Draft v1 (kickoff). This is the design we review before writing migrations. Each table is created by the vertical slice that first needs it, not all at once.
+Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11: no business tables exist yet, and section 9 notes where the migration tooling differs. This is the design we review before writing migrations. Each table is created by the vertical slice that first needs it, not all at once.
 
 ## 1. Principles
 
@@ -247,13 +247,14 @@ Default isolation level `READ COMMITTED` plus explicit row locks where needed. W
 
 ## 9. Migration strategy
 
-- Tool: node-pg-migrate, migrations written in SQL (via `pgm.sql`) so we learn and review real SQL.
+- Tool: node-pg-migrate, migrations written as plain `.sql` files so we learn and review real SQL. `npm run db:migrate:create -- <name>` creates a file in `apps/api/migrations/` with `-- Up Migration` and `-- Down Migration` sections. node-pg-migrate records applied migrations in the `pgmigrations` table. In Phase 0 that table is the only one in the database.
 - Naming: timestamp prefix, one concern per migration (`create-users-and-sessions`).
 - Migrations are **never edited after merge**; fixes are new migrations.
 - Each migration has a `down` for local development; production rollback is a forward fix.
 - Production-safe patterns: expand/contract; `CREATE INDEX CONCURRENTLY` for large tables; add `NOT NULL` columns in steps (add nullable → backfill → set not null).
-- Two database roles: `workspace_migrator` (owns schema, runs migrations) and `workspace_app` (only `SELECT/INSERT/UPDATE/DELETE`). The running API cannot drop tables even if compromised.
-- CI applies all migrations to an empty database on every run.
+- Two database roles: `workspace_migrator` (owns schema, runs migrations) and `workspace_app` (only `SELECT/INSERT/UPDATE/DELETE`). The running API cannot drop tables even if compromised. Not built yet: locally and in CI, one `workspace` role owns everything.
+- CI applies all migrations to an empty database on every run. In Phase 0 that is the `workspace` database. `workspace_test` is not migrated yet (see [TESTING_STRATEGY.md section 3](TESTING_STRATEGY.md#3-test-database-approach)).
+- Local connection: Docker Compose publishes Postgres 17 on host port **5433** (5432 inside the Compose network), because 5432 is often taken by another local Postgres. `.env.example` documents `DATABASE_URL` and `TEST_DATABASE_URL`.
 
 ## 10. Synthetic data
 
