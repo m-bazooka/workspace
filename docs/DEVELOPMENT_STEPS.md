@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.9 at the review stop (Grok 4.7).
+**Status:** In progress. Step 0.10 at the review stop (Sonnet 5.5).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -205,7 +205,7 @@ Objective: A small, secure production image for the API, built in CI from Phase 
 - [x] Create `.dockerignore`
 - [x] Verify: `docker build` succeeds; the container, as user `node`, answers `GET /health/ready` with 200 against local Postgres through `host.docker.internal:5433`. Uncompressed image size is 556 MB (Node and Debian are most of that; `node_modules` is 120 MB).
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `apps/api/Dockerfile`, `.dockerignore`, `apps/api/tsconfig.build.json`, `packages/contracts/tsconfig.build.json`
 
@@ -219,15 +219,17 @@ Concepts: image layers and caching, multi-stage builds, why containers should no
 
 Objective: Every pull request is checked automatically.
 
-- [ ] Create `.github/workflows/ci.yml`: checkout → setup Node from `.nvmrc` with npm cache → `npm ci` → format check → lint → typecheck → unit/component tests → integration tests with a Postgres service container → migrations from empty DB → build web and api → Docker build (no push) → `npm audit --audit-level=high`
-- [ ] Add dependency review (pull requests) and CodeQL (public repository)
-- [ ] Create `.github/dependabot.yml` (npm, GitHub Actions, Docker; weekly)
+- [x] Create `.github/workflows/ci.yml`: checkout → setup Node from `.nvmrc` with npm cache → `npm ci` → format check → lint → typecheck → unit/component tests → integration tests with a Postgres service container → migrations from empty DB → build web and api → Docker build (no push) → `npm audit --audit-level=high`
+- [x] Add dependency review (pull requests) and CodeQL (public repository)
+- [x] Create `.github/dependabot.yml` (npm, GitHub Actions, Docker; weekly)
 - [ ] **Your action:** create the public GitHub repository and push `main` (no secrets needed for CI)
 - [ ] Open a first pull request to watch CI run; fix anything that fails
 - [ ] **Your action:** enable branch protection on `main` (require PR + passing CI)
 - [ ] ⏸ Review stop
 
-Files: `.github/workflows/ci.yml`, `.github/workflows/codeql.yml`, `.github/dependabot.yml`
+Files: `.github/workflows/ci.yml`, `.github/workflows/dependency-review.yml`, `.github/workflows/codeql.yml`, `.github/dependabot.yml`
+
+Note: the repo has one `npm test` (`vitest run`), so the workflow runs unit, component, and integration tests in that single step; there is no separate integration script. CI creates `workspace_test` itself with `psql`, because a GitHub Actions service container does not run `docker/postgres/init.sql`. It also writes a runner-only `.env` so `npm run db:migrate` (which uses `node --env-file=.env`) migrates the empty database before the tests. Dependency review is its own pull-request-only workflow and cannot run on the first push of `main`. Dependabot's `docker` ecosystem covers `apps/api/Dockerfile`; `docker-compose.yml` is not covered, so its image versions (`postgres:17`, Mailpit) are updated by hand. None of this has run on GitHub yet: there is no remote.
 
 Concepts: CI vs CD, quality gates, service containers, why CI uses `npm ci`, branch protection.
 

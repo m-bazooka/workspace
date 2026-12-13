@@ -1,0 +1,25 @@
+version: 2
+
+updates:
+  # npm workspaces: one lockfile at the root covers every workspace.
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Reads the Dockerfile in this directory (the FROM base image).
+  - package-ecosystem: docker
+    directory: "/apps/api"
+    schedule:
+      interval: weekly

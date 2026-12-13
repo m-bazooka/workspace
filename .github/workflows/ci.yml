@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: the workflow only reads the repository.
+permissions:
+  contents: read
+
+# A newer push to the same pull request makes the older run pointless.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Real PostgreSQL for the integration tests. The service container only runs
+    # the image entrypoint, so docker/postgres/init.sql is NOT applied here.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: workspace
+          POSTGRES_PASSWORD: workspace
+          POSTGRES_DB: workspace
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U workspace -d workspace"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://workspace:workspace@localhost:5432/workspace
+      TEST_DATABASE_URL: postgres://workspace:workspace@localhost:5432/workspace_test
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # The packageManager field in package.json pins npm 11.21.3.
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # The service container is already healthy (GitHub waits for the health check),
+      # but it only contains the "workspace" database.
+      - name: Create the test database
+        run: psql -h localhost -p 5432 -U workspace -d workspace -c "CREATE DATABASE workspace_test"
+        env:
+          PGPASSWORD: workspace
+
+      # .env exists only on this runner and is never committed. The migrate script
+      # reads it through node --env-file. Migrating an empty database proves the
+      # migration tooling works from scratch.
+      - name: Write runner .env and run migrations on the empty database
+        run: |
+          printf 'DATABASE_URL=%s\nTEST_DATABASE_URL=%s\n' "$DATABASE_URL" "$TEST_DATABASE_URL" > .env
+          npm run db:migrate
+
+      # Runs unit, component, and integration tests together (one Vitest run).
+      - name: Test
+        run: npm test
+
+      - name: Build web
+        run: npm run build -w @workspace/web
+
+      - name: Build API
+        run: |
+          npx tsc -p packages/contracts/tsconfig.build.json
+          npx tsc -p apps/api/tsconfig.build.json
+
+      # No push and no layer cache, so a broken Dockerfile cannot be hidden.
+      - name: Build API Docker image
+        run: docker build -f apps/api/Dockerfile -t workspace-api:ci .
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
