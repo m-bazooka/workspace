@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** Done, pending review. Every definition-of-done box is checked with evidence from Step 0.11. Step 0.11 (Opus 5.5) is at the review stop on its pull request from `docs/phase-0-sync`. Phase 0 closes when that pull request is approved and merged.
+**Status:** Done, pending review. Every definition-of-done box is checked with evidence from Step 0.11. Step 0.11 (Opus 5.5) is at the review stop on [pull request 8](https://github.com/m-bazooka/workspace/pull/8) from `docs/phase-0-sync`. Phase 0 closes when that pull request is approved and merged.
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
