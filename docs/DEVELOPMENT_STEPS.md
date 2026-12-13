@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.8 at the review stop (Sonnet 5.5).
+**Status:** In progress. Step 0.9 at the review stop (Grok 4.7).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -187,7 +187,7 @@ Objective: A Vite + React + TypeScript app with routing, TanStack Query, Tailwin
 - [x] Component tests (React Testing Library + jsdom): loading, success, and error states render correctly
 - [x] Verify in the browser: API running shows "API is ready" and "Database is up"; API stopped shows "API is not ready" and "Try again"; clicking Try again after the API is back returns to the ready state. The button is a real button with a focus-visible ring. An injected Tab key stayed on the document body, so the ring was confirmed from the button styles rather than from that keypress.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `apps/web/package.json`, `apps/web/tsconfig*.json`, `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/components.json`, `apps/web/src/main.tsx`, `apps/web/src/index.css`, `apps/web/src/app/router.tsx`, `apps/web/src/app/providers.tsx`, `apps/web/src/lib/api-client.ts`, `apps/web/src/lib/query-client.ts`, `apps/web/src/lib/utils.ts`, `apps/web/src/components/ui/*` (generated), `apps/web/src/features/system/StatusPage.tsx`, `apps/web/src/features/system/StatusPage.test.tsx`
 
@@ -201,13 +201,15 @@ Concepts: SPA vs server rendering, dev proxy, server state with TanStack Query, 
 
 Objective: A small, secure production image for the API, built in CI from Phase 0 so it never silently breaks.
 
-- [ ] Create `apps/api/Dockerfile` (multi-stage: install → build → slim runtime, non-root user, `NODE_ENV=production`)
-- [ ] Create `.dockerignore`
-- [ ] Verify: `docker build` succeeds; run the container against local Postgres; `/health/ready` returns 200; check image size
-- [ ] Commit
+- [x] Create `apps/api/Dockerfile` (multi-stage: install → build → slim runtime, non-root user, `NODE_ENV=production`)
+- [x] Create `.dockerignore`
+- [x] Verify: `docker build` succeeds; the container, as user `node`, answers `GET /health/ready` with 200 against local Postgres through `host.docker.internal:5433`. Uncompressed image size is 556 MB (Node and Debian are most of that; `node_modules` is 120 MB).
+- [x] Commit
 - [ ] ⏸ Review stop
 
-Files: `apps/api/Dockerfile`, `.dockerignore`
+Files: `apps/api/Dockerfile`, `.dockerignore`, `apps/api/tsconfig.build.json`, `packages/contracts/tsconfig.build.json`
+
+Note: `tsc -b` stays declaration-only. The image compiles with `tsconfig.build.json`, which emits JavaScript. `@workspace/contracts` resolves to that JavaScript only when Node is started with `--conditions=production`. Inside the container the process listens on `0.0.0.0`, because `127.0.0.1` would not accept the published port.
 
 Concepts: image layers and caching, multi-stage builds, why containers should not run as root.
 
