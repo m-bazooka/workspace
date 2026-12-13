@@ -1,6 +1,6 @@
 # WorkSpace — Testing Strategy
 
-Status: Draft v1 (kickoff).
+Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11.
 
 Tests are written in the same vertical slice as the feature. A slice is not done until its tests run in CI.
 
@@ -25,8 +25,8 @@ We do mock: the email sender (assert "a reset email was sent to X"), the clock w
 
 ## 3. Test database approach
 
-- A separate database `workspace_test` in the same Docker Postgres.
-- Migrations run once before the test suite.
+- A separate database `workspace_test` in the same Docker Postgres. Locally, `docker/postgres/init.sql` creates it when the volume is first created. In CI, the workflow creates it with `psql`, because a GitHub Actions service container does not run init scripts.
+- Migrations run once before the test suite. Not wired up yet: in Phase 0, `npm run db:migrate` migrates `DATABASE_URL` (the `workspace` database), and nothing migrates `workspace_test`. With no business migrations this changes nothing. Phase 1 adds the first table, so it also adds a test-database migration step.
 - Each test file starts from a clean state (truncate tables) and creates only the data it needs through small factory helpers (`createUser()`, `createOrgWithOwner()`).
 - Tests do not depend on each other or on execution order.
 
@@ -46,7 +46,7 @@ Happy paths alone are not enough. Each slice includes the relevant rows below.
 | Projects | Create; duplicate name in same org → 409 but allowed in another org; due date before start → 422; archived project rejects task creation |
 | Task assignment | Assign to project member; assign to non-member or other org's user → 422/404; removing member unassigns tasks |
 | Concurrent updates | Two PATCHes with the same `version`: first succeeds, second → 409; two simultaneous invitation acceptances → exactly one membership |
-| Transactions / DB failure | Force the activity insert to fail → task change is rolled back; database unavailable → `/health/ready` fails and API returns 500 Problem Details without leaking internals |
+| Transactions / DB failure | Force the activity insert to fail → task change is rolled back; database unavailable → `/health/ready` returns 503 with the health JSON body (`status: "error"`, `checks.database: "down"`, not `problem+json`) while `/health/live` stays 200; database unavailable on a business endpoint → 500 Problem Details without leaking internals |
 | Pagination / filtering | Page boundaries, total count, stable ordering with ties, combined filters, search escaping of `%` and `_` |
 | Rate limiting | N+1th login attempt → 429 |
 
@@ -69,6 +69,6 @@ Coverage is reported, not used as a target. A coverage percentage says which lin
 | Stage | Runs |
 |-------|------|
 | Developer machine | Watch mode for the package being changed |
-| Pull request CI | Lint, type check, unit, component, database and API integration |
+| Pull request CI | Format check, lint, type check, then one `npm test` (Vitest projects for `contracts`, `api`, `web`) that runs unit, component, database and API integration tests together against a Postgres service container |
 | Main branch / pre-deploy | Above + Playwright journeys |
 | After staging deploy | Smoke tests: health check, log in as seeded user, list projects |
