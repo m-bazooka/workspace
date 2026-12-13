@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.4 at the review stop (Sonnet 5.5).
+**Status:** In progress. Step 0.5 at the review stop (Grok 4.7).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -100,7 +100,7 @@ Objective: Create `packages/contracts` with its first real schema (the health re
 - [x] Write the first unit test: valid and invalid health payloads
 - [x] Verify: `npm test`, `npm run typecheck`, `npm run lint` pass. `typecheck` stays `tsc -b`; it typechecks tests through the test project reference.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `packages/contracts/package.json`, `packages/contracts/tsconfig.json`, `packages/contracts/src/index.ts`, `packages/contracts/src/health.ts`, `packages/contracts/src/health.test.ts`, `vitest.config.ts`
 
@@ -112,13 +112,13 @@ Concepts: runtime validation vs TypeScript types, `z.infer`, what a unit test is
 
 Objective: A reproducible local database (plus a separate test database) and a local email catcher.
 
-- [ ] Create `docker-compose.yml`: `postgres` (pinned major version, named volume, health check) and `mailpit`
-- [ ] Create `docker/postgres/init.sql`: creates the `workspace_test` database
-- [ ] Create `.env.example` with every variable documented and safe placeholder values
-- [ ] Create your local `.env` from it (git-ignored; never committed)
-- [ ] Add scripts: `db:up`, `db:down`, `db:psql`
-- [ ] Verify: containers healthy; connect with `psql` and run `SELECT version();`; open the Mailpit UI
-- [ ] Commit
+- [x] Create `docker-compose.yml`: `postgres` (pinned major version, named volume, health check) and `mailpit`. Host port is 5433 because another local Postgres already publishes 5432.
+- [x] Create `docker/postgres/init.sql`: creates the `workspace_test` database
+- [x] Create `.env.example` with every variable documented and safe placeholder values
+- [x] Create your local `.env` from it (git-ignored; never committed)
+- [x] Add scripts: `db:up`, `db:down`, `db:psql`
+- [x] Verify: Postgres 17.12 is healthy, `SELECT version()` works, `workspace` and `workspace_test` exist, and Mailpit answers at http://localhost:8025
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `docker-compose.yml`, `docker/postgres/init.sql`, `.env.example`, `package.json` (scripts)
