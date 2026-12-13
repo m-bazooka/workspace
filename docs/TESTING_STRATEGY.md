@@ -1,0 +1,74 @@
+# WorkSpace — Testing Strategy
+
+Status: Draft v1 (kickoff).
+
+Tests are written in the same vertical slice as the feature. A slice is not done until its tests run in CI.
+
+## 1. Test types and why each exists
+
+| Type | Tool | Tests | Why it is useful | Cost |
+|------|------|-------|------------------|------|
+| Unit | Vitest | Pure functions: permission rules, date logic (overdue), sort allowlist mapping, Zod schemas | Fast (ms), pinpoints the broken rule | Cheap; cannot catch wiring or SQL bugs |
+| Database integration | Vitest + real PostgreSQL | Repository functions, migrations, constraints, transactions, locks | SQL is code; only a real Postgres proves it (mocks would only test our assumptions) | Seconds; needs Docker |
+| API integration | Vitest + Supertest + real PostgreSQL | HTTP status codes, validation, authentication, authorization, tenant isolation, error format | Tests the contract clients rely on, through all backend layers | Seconds |
+| Component | Vitest + React Testing Library (jsdom) | Forms (validation messages, submit), lists (loading/empty/error), permission-dependent UI | Tests behavior the user sees, by role and label, not implementation details | Fast |
+| End-to-end | Playwright | A few critical journeys in a real browser against real API and DB | Proves the integrated system works | Slow and more brittle; keep few |
+
+The shape is a "testing trophy": most confidence comes from API and database integration tests, a solid base of unit tests, focused component tests, and a small number of end-to-end tests.
+
+## 2. What we deliberately do not mock
+
+- **PostgreSQL**: integration tests run against a real database (Docker locally, a service container in CI). Mocking `pg` would hide SQL errors, constraint behavior, and transaction bugs.
+- **Our own modules**: API tests go through routes → controllers → services → repositories.
+
+We do mock: the email sender (assert "a reset email was sent to X"), the clock where time matters, and the network in component tests (mock API responses at the `fetch` level with MSW, or a hand-written fake fetch; decided in Phase 1).
+
+## 3. Test database approach
+
+- A separate database `workspace_test` in the same Docker Postgres.
+- Migrations run once before the test suite.
+- Each test file starts from a clean state (truncate tables) and creates only the data it needs through small factory helpers (`createUser()`, `createOrgWithOwner()`).
+- Tests do not depend on each other or on execution order.
+
+Alternative considered: Testcontainers (a fresh Postgres container per test run). Cleaner isolation, but slower and more moving parts on Windows. Revisit if shared-database tests become flaky.
+
+## 4. Required scenarios per area
+
+Happy paths alone are not enough. Each slice includes the relevant rows below.
+
+| Area | Must test |
+|------|-----------|
+| Authentication | Register success; duplicate email (any case) → 409; weak/missing fields → 422; login wrong password and unknown email → identical 401; logout invalidates session server-side; expired session → 401; cookie flags (`HttpOnly`, `Secure` in prod, `SameSite`) |
+| Authorization | Each role against each protected action from the permission matrix, including "member cannot delete project", "admin cannot remove owner", last-owner rule |
+| Tenant isolation | For **every** tenant-scoped endpoint: a user of org B requesting org A's resource → 404, and org A's data never appears in org B's lists |
+| CSRF | Unsafe request without the required header or with a foreign `Origin` → 403 |
+| Validation | Missing, wrong type, too long, unknown sort field, page size > 100 → 422 with Problem Details |
+| Projects | Create; duplicate name in same org → 409 but allowed in another org; due date before start → 422; archived project rejects task creation |
+| Task assignment | Assign to project member; assign to non-member or other org's user → 422/404; removing member unassigns tasks |
+| Concurrent updates | Two PATCHes with the same `version`: first succeeds, second → 409; two simultaneous invitation acceptances → exactly one membership |
+| Transactions / DB failure | Force the activity insert to fail → task change is rolled back; database unavailable → `/health/ready` fails and API returns 500 Problem Details without leaking internals |
+| Pagination / filtering | Page boundaries, total count, stable ordering with ties, combined filters, search escaping of `%` and `_` |
+| Rate limiting | N+1th login attempt → 429 |
+
+## 5. End-to-end journeys (Playwright)
+
+Kept to the journeys whose failure would mean the product is broken:
+
+1. Register → create organization → create project → create task → see it on the dashboard.
+2. Admin invites a user → user accepts → user sees the project only after being added.
+3. Member changes a task status and comments → activity shows it.
+4. Forgot password → email in Mailpit → reset → log in.
+5. Accessibility smoke: key pages pass automated axe checks (`@axe-core/playwright`).
+
+## 6. Coverage policy
+
+Coverage is reported, not used as a target. A coverage percentage says which lines ran, not whether behavior was checked. The review question is: "which scenario in section 4 does this PR cover?"
+
+## 7. Where tests run
+
+| Stage | Runs |
+|-------|------|
+| Developer machine | Watch mode for the package being changed |
+| Pull request CI | Lint, type check, unit, component, database and API integration |
+| Main branch / pre-deploy | Above + Playwright journeys |
+| After staging deploy | Smoke tests: health check, log in as seeded user, list projects |
