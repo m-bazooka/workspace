@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.3 at the review stop (Grok 4.7).
+**Status:** In progress. Step 0.4 at the review stop (Sonnet 5.5).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -81,7 +81,7 @@ Objective: Automatic formatting and static analysis, configured once at the root
 - [x] Wire `lint`, `format`, `format:check` scripts
 - [x] Verify: `corepack npm run lint` and `format:check` pass. A temporary `probe/probe.ts` failed both tools (`no-floating-promises`, `require-await`, and Prettier), then was deleted.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `package.json` (scripts)
 
@@ -93,13 +93,13 @@ Concepts: linter vs formatter, why they run in CI rather than relying on editors
 
 Objective: Create `packages/contracts` with its first real schema (the health response) and set up the test runner used everywhere.
 
-- [ ] Create `packages/contracts/package.json`, `tsconfig.json`, `src/index.ts`
-- [ ] Install `zod` in contracts; install `vitest` at the root
-- [ ] Define `healthResponseSchema` (status, database check, version) and its inferred type
-- [ ] Create root `vitest.config.ts` using Vitest projects (one per package)
-- [ ] Write the first unit test: valid and invalid health payloads
-- [ ] Verify: `npm test`, `npm run typecheck`, `npm run lint` pass
-- [ ] Commit
+- [x] Create `packages/contracts/package.json`, `tsconfig.json`, `src/index.ts`. The package also has `tsconfig.test.json` (a composite referenced project, so `tsc -b` typechecks tests and ESLint finds them); root `tsconfig.json` now uses `"files": []` plus references, and `tsconfig.node.json` covers `vitest.config.ts`.
+- [x] Install `zod` in contracts; install `vitest` at the root
+- [x] Define `healthResponseSchema` (status, database check, version) and its inferred type. `status: "ok"` with database `down` is rejected by a refinement.
+- [x] Create root `vitest.config.ts` using Vitest projects (one per package)
+- [x] Write the first unit test: valid and invalid health payloads
+- [x] Verify: `npm test`, `npm run typecheck`, `npm run lint` pass. `typecheck` stays `tsc -b`; it typechecks tests through the test project reference.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `packages/contracts/package.json`, `packages/contracts/tsconfig.json`, `packages/contracts/src/index.ts`, `packages/contracts/src/health.ts`, `packages/contracts/src/health.test.ts`, `vitest.config.ts`
