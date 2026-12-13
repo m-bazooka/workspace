@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+coverage
+playwright-report
+test-results
+package-lock.json
+
+# Markdown tables get padded to the print width, which makes doc diffs noisy.
+*.md

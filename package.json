@@ -14,11 +14,17 @@
     "typecheck": "tsc -b",
     "build": "tsc -b",
     "test": "node -e \"console.log('No tests yet')\"",
-    "lint": "node -e \"console.log('ESLint is added in step 0.3')\"",
-    "format": "node -e \"console.log('Prettier is added in step 0.3')\"",
-    "format:check": "node -e \"console.log('Prettier is added in step 0.3')\""
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
   }
 }

@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.2 at the review stop (Sonnet 5.5).
+**Status:** In progress. Step 0.3 at the review stop (Grok 4.7).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -63,7 +63,7 @@ Objective: One root `package.json` that defines the npm workspaces and shared sc
 - [x] Add root scripts: `typecheck`, `build`, `test`, `lint`, `format`, `format:check` (placeholders wired up in later steps)
 - [x] Verify: `corepack npm install` produces `package-lock.json`; `corepack npx tsc -b` runs
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `package.json`, `package-lock.json`, `tsconfig.base.json`, `tsconfig.json`
 
@@ -75,12 +75,12 @@ Concepts: npm workspaces, what each strict compiler flag catches, project refere
 
 Objective: Automatic formatting and static analysis, configured once at the root.
 
-- [ ] Install `eslint`, `@eslint/js`, `typescript-eslint`, `prettier`, `eslint-config-prettier`, `globals`
-- [ ] Create `eslint.config.js` (flat config, type-aware rules, Prettier conflict rules disabled)
-- [ ] Create `.prettierrc.json` and `.prettierignore`
-- [ ] Wire `lint`, `format`, `format:check` scripts
-- [ ] Verify: `npm run lint` and `npm run format:check` pass; deliberately introduce an error to see each tool catch it, then remove it
-- [ ] Commit
+- [x] Install `eslint`, `@eslint/js`, `typescript-eslint`, `prettier`, `eslint-config-prettier`, `globals`
+- [x] Create `eslint.config.js` (flat config, type-aware rules, Prettier conflict rules disabled)
+- [x] Create `.prettierrc.json` and `.prettierignore` (Markdown is ignored: Prettier pads tables to the print width)
+- [x] Wire `lint`, `format`, `format:check` scripts
+- [x] Verify: `corepack npm run lint` and `format:check` pass. A temporary `probe/probe.ts` failed both tools (`no-floating-promises`, `require-await`, and Prettier), then was deleted.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `package.json` (scripts)
