@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.7 at the review stop (Sonnet 5.5).
+**Status:** In progress. Step 0.8 at the review stop (Sonnet 5.5).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -164,7 +164,7 @@ Objective: Connect the API to PostgreSQL, report readiness, and set up node-pg-m
 - [x] Test the failure path: ready returns 503 when the pool cannot connect
 - [x] Verify: `npm run db:migrate` creates the `pgmigrations` table; inspect it with `psql`
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `apps/api/src/db/pool.ts`, `apps/api/src/db/transaction.ts`, `apps/api/src/db/transaction.test.ts`, `apps/api/src/health/health.routes.ts`, `apps/api/src/health/health.test.ts`, `apps/api/migrations/` (`.gitkeep` only), root `package.json` (scripts), `vitest.config.ts` (loads `.env`)
 
@@ -178,18 +178,20 @@ Concepts: connection pools, liveness vs readiness, transactions and rollback, ho
 
 Objective: A Vite + React + TypeScript app with routing, TanStack Query, Tailwind, and shadcn/ui initialized, showing the API status through the dev proxy.
 
-- [ ] Create `apps/web` with Vite (React + TypeScript template), then remove template boilerplate
-- [ ] Install `react-router`, `@tanstack/react-query`; Tailwind CSS; initialize shadcn/ui (adds `components.json`, `src/lib/utils.ts`, theme CSS variables)
-- [ ] Add only the shadcn components this step uses (e.g. `button`, `card`)
-- [ ] `vite.config.ts`: proxy `/api` and `/health` to the API (same-origin, no CORS)
-- [ ] `src/app/router.tsx`, `src/app/providers.tsx`, `src/lib/api-client.ts`, `src/lib/query-client.ts`
-- [ ] A temporary status page that shows API health with loading, error, and success states
-- [ ] Component tests (React Testing Library + jsdom): loading, success, and error states render correctly
-- [ ] Verify in the browser: API running shows healthy; API stopped shows the error state with retry; keyboard focus visible
-- [ ] Commit
+- [x] Create `apps/web` with Vite (React + TypeScript template), then remove template boilerplate
+- [x] Install `react-router`, `@tanstack/react-query`; Tailwind CSS; initialize shadcn/ui (adds `components.json`, `src/lib/utils.ts`, theme CSS variables)
+- [x] Add only the shadcn components this step uses (e.g. `button`, `card`)
+- [x] `vite.config.ts`: proxy `/api` and `/health` to the API (same-origin, no CORS)
+- [x] `src/app/router.tsx`, `src/app/providers.tsx`, `src/lib/api-client.ts`, `src/lib/query-client.ts`
+- [x] A temporary status page that shows API health with loading, error, and success states
+- [x] Component tests (React Testing Library + jsdom): loading, success, and error states render correctly
+- [x] Verify in the browser: API running shows "API is ready" and "Database is up"; API stopped shows "API is not ready" and "Try again"; clicking Try again after the API is back returns to the ready state. The button is a real button with a focus-visible ring. An injected Tab key stayed on the document body, so the ring was confirmed from the button styles rather than from that keypress.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/web/package.json`, `apps/web/tsconfig*.json`, `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/components.json`, `apps/web/src/main.tsx`, `apps/web/src/index.css`, `apps/web/src/app/router.tsx`, `apps/web/src/app/providers.tsx`, `apps/web/src/lib/api-client.ts`, `apps/web/src/lib/query-client.ts`, `apps/web/src/lib/utils.ts`, `apps/web/src/components/ui/*` (generated), `apps/web/src/features/system/StatusPage.tsx`, `apps/web/src/features/system/StatusPage.test.tsx`
+
+Note: Tailwind 4.3 (via `@tailwindcss/vite`) and shadcn CLI 4.24 (`init -t vite -b radix -p nova`, style `radix-nova`) with no `tailwind.config`. The web app has three tsconfigs (`tsconfig.json` for `src`, `tsconfig.test.json` for tests, `tsconfig.node.json` for `vite.config.ts`) and uses `module: ESNext` / `moduleResolution: bundler`. The CLI generated `import { cn } from "cn"`; it was replaced with the standard `clsx` + `tailwind-merge` helper in `src/lib/utils.ts`. The Vite bundle builds to `dist/client` so it does not collide with `tsc -b` output. The web Vitest project extends `apps/web/vite.config.ts` for the `@/` alias, and `src/test/setup.ts` registers jest-dom and cleanup.
 
 Concepts: SPA vs server rendering, dev proxy, server state with TanStack Query, owned shadcn components, testing by role and label.
 

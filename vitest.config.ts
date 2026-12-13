@@ -26,6 +26,18 @@ export default defineConfig({
           include: ["src/**/*.test.ts"],
         },
       },
+      {
+        // Reuses the web app's Vite config so the "@/" alias and the React
+        // plugin behave the same in tests as in the bundle.
+        extends: "./apps/web/vite.config.ts",
+        test: {
+          name: "web",
+          root: "apps/web",
+          environment: "jsdom",
+          include: ["src/**/*.test.tsx"],
+          setupFiles: ["./src/test/setup.ts"],
+        },
+      },
     ],
   },
 });
