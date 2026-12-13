@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.10 at the review stop (Sonnet 5.5).
+**Status:** In progress. Step 0.10 at the review stop (Sonnet 5.5). Pull request 7 is open and `main` is protected.
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -223,8 +223,8 @@ Objective: Every pull request is checked automatically.
 - [x] Add dependency review (pull requests) and CodeQL (public repository)
 - [x] Create `.github/dependabot.yml` (npm, GitHub Actions, Docker; weekly)
 - [x] **Your action:** create the public GitHub repository and push `main` (no secrets needed for CI). Remote is `https://github.com/m-bazooka/workspace`. The push of `a7f5b34` ran Quality gates and CodeQL successfully.
-- [ ] Open a first pull request to watch CI run; fix anything that fails
-- [ ] **Your action:** enable branch protection on `main` (require PR + passing CI)
+- [x] Open a first pull request to watch CI run; fix anything that fails. Pull request 7 passed Quality gates, Dependency review, and Analyze JavaScript and TypeScript.
+- [x] **Your action:** enable branch protection on `main` (require PR + passing CI). The three checks above are required, and the branch must be up to date. Approving reviews are not required.
 - [ ] ⏸ Review stop
 
 Files: `.github/workflows/ci.yml`, `.github/workflows/dependency-review.yml`, `.github/workflows/codeql.yml`, `.github/dependabot.yml`
