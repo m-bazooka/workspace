@@ -1,11 +1,13 @@
 import { createServer } from "node:http";
 import { createApp } from "./app.js";
 import { EnvError, readEnv } from "./config/env.js";
+import { closePool, createPool } from "./db/pool.js";
 import pino from "pino";
 
 const env = readEnvOrExit(process.env);
 const logger = pino({ level: env.LOG_LEVEL });
-const app = createApp({ logger });
+const pool = createPool(env.DATABASE_URL);
+const app = createApp({ logger, database: pool });
 const server = createServer(app);
 
 server.listen(env.PORT, env.HOST, () => {
@@ -26,7 +28,16 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
         process.exit(1);
       }
       logger.info("HTTP server closed");
-      process.exit(0);
+      closePool(pool).then(
+        () => {
+          logger.info("Database pool closed");
+          process.exit(0);
+        },
+        (poolError: unknown) => {
+          logger.error({ err: poolError }, "Database pool close failed");
+          process.exit(1);
+        },
+      );
     });
   });
 }

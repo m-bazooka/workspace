@@ -1,13 +1,15 @@
 import { liveResponseSchema } from "@workspace/contracts";
 import express, { type Express } from "express";
 import helmet from "helmet";
+import type { Pool } from "pg";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
+import { readinessHandler } from "./health/health.routes.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { NotFoundError } from "./shared/errors.js";
 
-export function createApp(options: { logger: Logger }): Express {
+export function createApp(options: { logger: Logger; database?: Pool; version?: string }): Express {
   const app = express();
 
   app.disable("x-powered-by");
@@ -26,6 +28,14 @@ export function createApp(options: { logger: Logger }): Express {
     const body = liveResponseSchema.parse({ status: "ok" });
     res.status(200).json(body);
   });
+
+  app.get(
+    "/health/ready",
+    readinessHandler({
+      ...(options.database ? { database: options.database } : {}),
+      version: options.version ?? "0.0.0",
+    }),
+  );
 
   app.use((req, _res, next) => {
     next(new NotFoundError(`No route matches ${req.method} ${req.path}.`));

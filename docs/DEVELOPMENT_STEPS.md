@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.6 at the review stop (Grok 4.7).
+**Status:** In progress. Step 0.7 at the review stop (Sonnet 5.5).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -143,7 +143,7 @@ Objective: An Express 5 app with configuration validation, structured logging, r
 - [x] API tests (Supertest): live returns 200; unknown route returns 404 Problem Details with `requestId`; responses include security headers. Invalid JSON returns 400.
 - [x] Verify: `npm run dev -w @workspace/api` listened on 127.0.0.1:3001; `GET /health/live` returned 200; a log line recorded the request; `PORT=nope` exited 1 before listen. Tests, typecheck, lint, and format check passed.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `apps/api/package.json`, `apps/api/tsconfig.json`, `apps/api/src/config/env.ts`, `apps/api/src/app.ts`, `apps/api/src/server.ts`, `apps/api/src/middleware/request-id.ts`, `apps/api/src/middleware/error-handler.ts`, `apps/api/src/shared/errors.ts`, `apps/api/src/app.test.ts`
 
@@ -155,18 +155,20 @@ Concepts: middleware order, why `app.ts` and `server.ts` are separate (testabili
 
 Objective: Connect the API to PostgreSQL, report readiness, and set up node-pg-migrate (no business tables yet).
 
-- [ ] Install `pg`, `node-pg-migrate`; dev: `@types/pg`
-- [ ] `src/db/pool.ts`: pg `Pool` from config; closed on shutdown
-- [ ] `src/db/transaction.ts`: `withTransaction` helper (BEGIN / COMMIT / ROLLBACK)
-- [ ] `GET /health/ready`: runs `SELECT 1`; `200` when reachable, `503` when not
-- [ ] Configure node-pg-migrate (migrations directory, `DATABASE_URL`); scripts `db:migrate`, `db:migrate:down`, `db:migrate:create`
-- [ ] Integration tests against `workspace_test`: ready returns 200 with the database up; `withTransaction` commits on success and rolls back on a thrown error
-- [ ] Test the failure path: ready returns 503 when the pool cannot connect
-- [ ] Verify: `npm run db:migrate` creates the `pgmigrations` table; inspect it with `psql`
-- [ ] Commit
+- [x] Install `pg`, `node-pg-migrate`; dev: `@types/pg`
+- [x] `src/db/pool.ts`: pg `Pool` from config; closed on shutdown
+- [x] `src/db/transaction.ts`: `withTransaction` helper (BEGIN / COMMIT / ROLLBACK)
+- [x] `GET /health/ready`: runs `SELECT 1`; `200` when reachable, `503` when not
+- [x] Configure node-pg-migrate (migrations directory, `DATABASE_URL`); scripts `db:migrate`, `db:migrate:down`, `db:migrate:create`
+- [x] Integration tests against `workspace_test`: ready returns 200 with the database up; `withTransaction` commits on success and rolls back on a thrown error
+- [x] Test the failure path: ready returns 503 when the pool cannot connect
+- [x] Verify: `npm run db:migrate` creates the `pgmigrations` table; inspect it with `psql`
+- [x] Commit
 - [ ] ⏸ Review stop
 
-Files: `apps/api/src/db/pool.ts`, `apps/api/src/db/transaction.ts`, `apps/api/src/db/transaction.test.ts`, `apps/api/src/health/health.routes.ts`, `apps/api/src/health/health.test.ts`, `apps/api/migrations/` (empty), `apps/api/package.json` (scripts)
+Files: `apps/api/src/db/pool.ts`, `apps/api/src/db/transaction.ts`, `apps/api/src/db/transaction.test.ts`, `apps/api/src/health/health.routes.ts`, `apps/api/src/health/health.test.ts`, `apps/api/migrations/` (`.gitkeep` only), root `package.json` (scripts), `vitest.config.ts` (loads `.env`)
+
+Note: the `db:migrate*` scripts live on the root `package.json` because `db:up` already does. They run node-pg-migrate with `node --env-file=.env` and `--migrations-dir apps/api/migrations`; `db:migrate:create` writes SQL files. Deviations: `health.routes.ts` exports a `readinessHandler` (mounted in `createApp`) rather than a router, `DATABASE_URL` is now required by `readEnv`, and a failed `ROLLBACK` destroys the client instead of returning it to the pool.
 
 Concepts: connection pools, liveness vs readiness, transactions and rollback, how migration tools track applied migrations.
 
