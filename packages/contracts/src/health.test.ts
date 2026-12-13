@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { healthResponseSchema } from "./health.js";
+import { healthResponseSchema, liveResponseSchema } from "./health.js";
+
+describe("liveResponseSchema", () => {
+  it("parses a live process", () => {
+    const result = liveResponseSchema.safeParse({ status: "ok" });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a status other than ok", () => {
+    const result = liveResponseSchema.safeParse({ status: "error" });
+
+    expect(result.success).toBe(false);
+  });
+});
 
 describe("healthResponseSchema", () => {
   it("parses a valid ok/up payload and returns equal data", () => {

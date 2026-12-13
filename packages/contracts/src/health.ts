@@ -14,3 +14,10 @@ export const healthResponseSchema = z
   });
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+// Liveness does not look at the database, so it cannot use healthResponseSchema.
+export const liveResponseSchema = z.object({
+  status: z.literal("ok"),
+});
+
+export type LiveResponse = z.infer<typeof liveResponseSchema>;

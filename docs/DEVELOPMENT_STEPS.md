@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.5 at the review stop (Grok 4.7).
+**Status:** In progress. Step 0.6 at the review stop (Grok 4.7).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -119,7 +119,7 @@ Objective: A reproducible local database (plus a separate test database) and a l
 - [x] Add scripts: `db:up`, `db:down`, `db:psql`
 - [x] Verify: Postgres 17.12 is healthy, `SELECT version()` works, `workspace` and `workspace_test` exist, and Mailpit answers at http://localhost:8025
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `docker-compose.yml`, `docker/postgres/init.sql`, `.env.example`, `package.json` (scripts)
 
@@ -133,16 +133,16 @@ Note: `db:down` keeps data. Removing the volume (`docker compose down -v`) delet
 
 Objective: An Express 5 app with configuration validation, structured logging, request IDs, consistent error responses, and `GET /health/live`.
 
-- [ ] Create `apps/api/package.json`, `tsconfig.json`
-- [ ] Install `express`, `pino`, `pino-http`, `helmet`; dev: `tsx`, `supertest`, `@types/express`, `@types/supertest`
-- [ ] `src/config/env.ts`: Zod-validated environment; process exits with a clear message on invalid config
-- [ ] `src/app.ts`: builds the app (helmet, request ID, HTTP logger, JSON body limit, routes, 404 handler, error handler)
-- [ ] `src/server.ts`: starts the server; graceful shutdown on `SIGTERM`/`SIGINT`
-- [ ] `src/middleware/request-id.ts`, `src/middleware/error-handler.ts` (Problem Details), `src/shared/errors.ts`
-- [ ] `GET /health/live` → `200`
-- [ ] API tests (Supertest): live returns 200; unknown route returns 404 Problem Details with `requestId`; responses include security headers
-- [ ] Verify: `npm run dev -w apps/api`, `curl` the endpoint, read a log line; tests, typecheck, lint pass
-- [ ] Commit
+- [x] Create `apps/api/package.json`, `tsconfig.json`
+- [x] Install `express`, `pino`, `pino-http`, `helmet`; dev: `tsx`, `supertest`, `@types/express`, `@types/supertest`
+- [x] `src/config/env.ts`: Zod-validated environment; process exits with a clear message on invalid config
+- [x] `src/app.ts`: builds the app (helmet, request ID, HTTP logger, JSON body limit, routes, 404 handler, error handler)
+- [x] `src/server.ts`: starts the server; graceful shutdown on `SIGTERM`/`SIGINT`
+- [x] `src/middleware/request-id.ts`, `src/middleware/error-handler.ts` (Problem Details), `src/shared/errors.ts`
+- [x] `GET /health/live` → `200`. Body is `{ status: "ok" }` from `liveResponseSchema`. It does not reuse `healthResponseSchema`, which requires a database check this route does not perform.
+- [x] API tests (Supertest): live returns 200; unknown route returns 404 Problem Details with `requestId`; responses include security headers. Invalid JSON returns 400.
+- [x] Verify: `npm run dev -w @workspace/api` listened on 127.0.0.1:3001; `GET /health/live` returned 200; a log line recorded the request; `PORT=nope` exited 1 before listen. Tests, typecheck, lint, and format check passed.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/api/package.json`, `apps/api/tsconfig.json`, `apps/api/src/config/env.ts`, `apps/api/src/app.ts`, `apps/api/src/server.ts`, `apps/api/src/middleware/request-id.ts`, `apps/api/src/middleware/error-handler.ts`, `apps/api/src/shared/errors.ts`, `apps/api/src/app.test.ts`

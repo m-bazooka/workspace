@@ -1,2 +1,2 @@
-export { healthResponseSchema } from "./health.js";
-export type { HealthResponse } from "./health.js";
+export { healthResponseSchema, liveResponseSchema } from "./health.js";
+export type { HealthResponse, LiveResponse } from "./health.js";

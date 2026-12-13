@@ -1,0 +1,36 @@
+import { liveResponseSchema } from "@workspace/contracts";
+import express, { type Express } from "express";
+import helmet from "helmet";
+import type { Logger } from "pino";
+import { pinoHttp } from "pino-http";
+import { errorHandler } from "./middleware/error-handler.js";
+import { requestId } from "./middleware/request-id.js";
+import { NotFoundError } from "./shared/errors.js";
+
+export function createApp(options: { logger: Logger }): Express {
+  const app = express();
+
+  app.disable("x-powered-by");
+  app.use(requestId);
+  app.use(helmet());
+  app.use(
+    pinoHttp({
+      logger: options.logger,
+      genReqId: (req) => req.id,
+      redact: ["req.headers.authorization", "req.headers.cookie"],
+    }),
+  );
+  app.use(express.json({ limit: "100kb" }));
+
+  app.get("/health/live", (_req, res) => {
+    const body = liveResponseSchema.parse({ status: "ok" });
+    res.status(200).json(body);
+  });
+
+  app.use((req, _res, next) => {
+    next(new NotFoundError(`No route matches ${req.method} ${req.path}.`));
+  });
+  app.use(errorHandler);
+
+  return app;
+}
