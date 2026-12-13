@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** In progress. Step 0.1 at the review stop (Grok 4.7).
+**Status:** In progress. Step 0.2 at the review stop (Sonnet 5.5).
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -44,7 +44,7 @@ Objective: Version control from the first file, consistent line endings on Windo
 - [x] Create `.gitattributes` (`* text=auto eol=lf`) so Windows checkouts do not break shell scripts and Docker builds
 - [x] Create `.nvmrc` (`24`): one source for the Node version, read by CI
 - [x] First commit: existing docs + rule + these files
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop
 
 Files: `.gitignore`, `.gitattributes`, `.nvmrc`, `package.json`, `package-lock.json`
 
@@ -56,13 +56,13 @@ Concepts: what git tracks, why `.env` is never committed, line endings (CRLF vs 
 
 Objective: One root `package.json` that defines the npm workspaces and shared scripts; one strict TypeScript base config inherited by every package.
 
-- [ ] Extend the existing root `package.json` (`workspaces: ["apps/*", "packages/*"]`, `engines.node`, `type: module`). Keep `private: true` and the `packageManager` pin from step 0.1.
-- [ ] Install root dev dependencies: `typescript`
-- [ ] Create `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `isolatedModules`, target ES2023)
-- [ ] Create root `tsconfig.json` with project references (filled in as packages are added)
-- [ ] Add root scripts: `typecheck`, `build`, `test`, `lint`, `format`, `format:check` (placeholders wired up in later steps)
-- [ ] Verify: `npm install` produces `package-lock.json`; `npx tsc -b` runs
-- [ ] Commit
+- [x] Extend the existing root `package.json` (`workspaces: ["apps/*", "packages/*"]`, `engines.node`, `type: module`). Keep `private: true` and the `packageManager` pin from step 0.1.
+- [x] Install root dev dependencies: `typescript` (5.9.3; pinned to the 5.x line, since an unpinned install resolves to 7.x)
+- [x] Create `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `isolatedModules`, target ES2023)
+- [x] Create root `tsconfig.json` with project references (filled in as packages are added). Uses `"include": []` instead of `"files": []`: `tsc -b` rejects an empty `files` list with no references (TS18002).
+- [x] Add root scripts: `typecheck`, `build`, `test`, `lint`, `format`, `format:check` (placeholders wired up in later steps)
+- [x] Verify: `corepack npm install` produces `package-lock.json`; `corepack npx tsc -b` runs
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `package.json`, `package-lock.json`, `tsconfig.base.json`, `tsconfig.json`
