@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.4 at the review stop on `phase-1/api-validation`. Steps 1.1–1.3 are on `main`.
+**Status:** In progress. Step 1.5 at the review stop on `phase-1/password-hashing`. Steps 1.1–1.4 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -329,7 +329,7 @@ Objective: The plumbing every endpoint uses, without auth logic yet.
 - [x] Add `ValidationError`, `UnauthorizedError` (401), `ForbiddenError` (403), `ConflictError` (409) to `shared/errors.ts` and serialize them in the error handler
 - [x] Tests: parsed input reaches the handler, invalid input returns 422, and existing 404 and 400 behavior is unchanged
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. [Pull request 14](https://github.com/m-bazooka/workspace/pull/14) merged to `main`.
 
 Files: `apps/api/src/app.ts`, `apps/api/src/middleware/validate.ts`, `apps/api/src/middleware/error-handler.ts`, `apps/api/src/shared/errors.ts`, tests
 
@@ -339,11 +339,11 @@ Concepts: 400 vs 422, why validation is middleware and not controller code.
 
 Objective: Argon2id hashing behind two functions.
 
-- [ ] Install `argon2`; confirm the Docker image still builds (native module)
-- [ ] `modules/auth/password.ts`: `hashPassword`, `verifyPassword`
-- [ ] Unit tests: a hash verifies, a wrong password does not, two hashes of one password differ (salt)
-- [ ] Verify: Docker build passes locally
-- [ ] Commit
+- [x] Install `argon2` as an API runtime dependency
+- [x] `modules/auth/password.ts`: `hashPassword`, `verifyPassword`; use Argon2id with the OWASP baseline (19 MiB, 2 iterations, parallelism 1)
+- [x] Unit tests: a hash verifies, a wrong password does not, two hashes of one password differ, and password whitespace is preserved
+- [x] Verify: production Docker build passes locally, and the compiled helper hashes and verifies inside the Linux image
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/api/package.json`, `package-lock.json`, `apps/api/src/modules/auth/password.ts`, its test

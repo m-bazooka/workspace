@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@workspace/contracts": "*",
+    "argon2": "^0.45.3",
     "express": "^5.2.1",
     "helmet": "^9.0.0",
     "node-pg-migrate": "^9.0.1",
