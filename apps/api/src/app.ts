@@ -19,7 +19,7 @@ export function createApp(options: { logger: Logger; database?: Pool; version?: 
     pinoHttp({
       logger: options.logger,
       genReqId: (req) => req.id,
-      redact: ["req.headers.authorization", "req.headers.cookie"],
+      redact: ["req.headers.authorization", "req.headers.cookie", 'res.headers["set-cookie"]'],
     }),
   );
   app.use(express.json({ limit: "100kb" }));
