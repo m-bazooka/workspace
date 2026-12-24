@@ -1,7 +1,9 @@
+import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import pino from "pino";
 import { createApp } from "./app.js";
+import { SESSION_COOKIE_NAME, setSessionCookie } from "./modules/auth/session.js";
 
 const app = createApp({ logger: pino({ level: "silent" }) });
 
@@ -55,4 +57,28 @@ describe("invalid JSON", () => {
       expect(JSON.stringify(response.body)).not.toContain("Unexpected token");
     },
   );
+});
+
+it("redacts incoming and outgoing session cookies from HTTP logs", async () => {
+  const lines: string[] = [];
+  const logger = pino({}, { write: (line) => lines.push(line) });
+  const wrapper = express();
+  const incomingToken = "A".repeat(43);
+  const outgoingToken = "B".repeat(43);
+  wrapper.use((_req, res, next) => {
+    setSessionCookie(res, outgoingToken, "development");
+    next();
+  });
+  wrapper.use(createApp({ logger }));
+
+  const response = await request(wrapper)
+    .get("/health/live")
+    .set("Cookie", `${SESSION_COOKIE_NAME}=${incomingToken}`);
+
+  expect(response.status).toBe(200);
+  expect(response.headers["set-cookie"]).toEqual([expect.stringContaining(outgoingToken)]);
+  const output = lines.join("\n");
+  expect(output).toContain("request completed");
+  expect(output).not.toContain(incomingToken);
+  expect(output).not.toContain(outgoingToken);
 });

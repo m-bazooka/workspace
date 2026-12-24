@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.5 at the review stop on `phase-1/password-hashing`. Steps 1.1–1.4 are on `main`.
+**Status:** In progress. Step 1.6 at the review stop on `phase-1/server-sessions`. Steps 1.1–1.5 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -344,7 +344,7 @@ Objective: Argon2id hashing behind two functions.
 - [x] Unit tests: a hash verifies, a wrong password does not, two hashes of one password differ, and password whitespace is preserved
 - [x] Verify: production Docker build passes locally, and the compiled helper hashes and verifies inside the Linux image
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. [Pull request 15](https://github.com/m-bazooka/workspace/pull/15) merged to `main`.
 
 Files: `apps/api/package.json`, `package-lock.json`, `apps/api/src/modules/auth/password.ts`, its test
 
@@ -354,16 +354,16 @@ Concepts: hashing vs encryption, salt, why Argon2id is memory-hard.
 
 Objective: Create, look up, refresh, and delete server-side sessions.
 
-- [ ] Session token: 32 random bytes, base64url in the cookie, SHA-256 hash in the database
-- [ ] `modules/auth/session.repository.ts`: create, find a valid session by hash, update `last_seen_at` at most every few minutes, delete
-- [ ] Expiry: 7 days idle, 30 days absolute
-- [ ] Cookie options in one place: `HttpOnly`, `Secure` outside local development, `SameSite=Lax`, `Path=/`, no `Domain`. Choose how to read the cookie (a small cookie package or the header) and justify it in the step report
-- [ ] `middleware/authenticate.ts`: valid session → `req.user`; missing, unknown, or expired → 401
-- [ ] Integration tests: valid, expired (idle and absolute), and unknown sessions
-- [ ] Commit
+- [x] Session token: 32 random bytes, base64url in the cookie, SHA-256 hash in the database
+- [x] `modules/auth/session.repository.ts`: create, find a valid session by hash, update `last_seen_at` at most every five minutes, delete
+- [x] Expiry: 7 days idle from recorded activity, 30 days absolute, evaluated with the PostgreSQL clock
+- [x] Centralize host-only `workspace_session` cookie options: `HttpOnly`, `Secure` outside local development, `SameSite=Lax`, `Path=/`. Read the fixed-format cookie directly from the header and reject malformed or duplicate values. Redact sent and received cookies from HTTP logs.
+- [x] `middleware/authenticate.ts`: valid session → public `req.user`; missing, unknown, or expired → 401
+- [x] Integration tests: valid, expired (idle and absolute), unknown, and revoked sessions, plus throttled activity updates
+- [x] Commit
 - [ ] ⏸ Review stop
 
-Files: `apps/api/src/modules/auth/session.ts`, `session.repository.ts`, `apps/api/src/middleware/authenticate.ts`, `apps/api/src/types/express.d.ts`, `apps/api/src/config/env.ts` (if a setting is needed), tests
+Files: `apps/api/src/modules/auth/session.ts`, `session.repository.ts`, `apps/api/src/middleware/authenticate.ts`, `apps/api/src/types/express.d.ts`, `apps/api/src/app.ts`, tests
 
 Concepts: authentication vs authorization, session fixation, idle vs absolute expiry.
 
