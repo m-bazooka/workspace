@@ -10,7 +10,7 @@
   "dependencies": {
     "@workspace/contracts": "*",
     "express": "^5.2.1",
-    "helmet": "^8.1.0",
+    "helmet": "^9.0.0",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1",
     "pino": "^10.1.0",
