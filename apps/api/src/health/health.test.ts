@@ -2,9 +2,10 @@ import { healthResponseSchema } from "@workspace/contracts";
 import pg from "pg";
 import pino from "pino";
 import request from "supertest";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { createPool } from "../db/pool.js";
+import { truncateTestTables } from "../test/database.js";
 
 const testDatabaseUrl = process.env["TEST_DATABASE_URL"];
 if (!testDatabaseUrl) {
@@ -21,6 +22,10 @@ const unreachablePool = new pg.Pool({
   password: "nobody",
   database: "nothing",
   connectionTimeoutMillis: 500,
+});
+
+beforeAll(async () => {
+  await truncateTestTables();
 });
 
 afterAll(async () => {

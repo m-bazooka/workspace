@@ -23,7 +23,7 @@ Legend: `[ ]` not started · `[x]` done · ⏸ review stop
 
 ## Phase 0 — Foundation
 
-**Status:** Done, pending review. Every definition-of-done box is checked with evidence from Step 0.11. Step 0.11 (Opus 5.5) is at the review stop on [pull request 8](https://github.com/m-bazooka/workspace/pull/8) from `docs/phase-0-sync`. Phase 0 closes when that pull request is approved and merged.
+**Status:** Done. Pull request 8 was merged to `main`.
 
 **Goal:** An empty but professional monorepo where every quality gate already works: TypeScript strict, linting, formatting, tests, a local PostgreSQL, an API that reports its health, a web app that shows it, and CI that checks all of it on every pull request.
 
@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** Planned, not started. Waiting for Alex to review this plan.
+**Status:** In progress. Step 1.1 at the review stop on `phase-1/migrate-test-database`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -279,11 +279,11 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 Objective: Integration tests run against a migrated `workspace_test`, locally and in CI, before the first table exists.
 
-- [ ] Add a root script that runs node-pg-migrate `up` against `TEST_DATABASE_URL` (same `apps/api/migrations` directory)
-- [ ] CI: run it after the existing `db:migrate` step, before `npm test`
-- [ ] Add a small test helper that truncates tables between test files ([TESTING_STRATEGY.md section 3](TESTING_STRATEGY.md#3-test-database-approach))
-- [ ] Verify: the script creates `pgmigrations` in `workspace_test`; CI passes
-- [ ] Commit
+- [x] Add a root script that runs node-pg-migrate `up` against `TEST_DATABASE_URL` (same `apps/api/migrations` directory). The script is `db:migrate:test`.
+- [x] CI: run it after the existing `db:migrate` step, before `npm test`
+- [x] Add a small test helper that truncates tables between test files ([TESTING_STRATEGY.md section 3](TESTING_STRATEGY.md#3-test-database-approach)). API test files run one at a time, because they share `workspace_test`.
+- [x] Verify: the script creates `pgmigrations` in `workspace_test`. Local format, lint, typecheck, and 29 tests passed. CI is checked on the pull request.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: root `package.json` (script), `.github/workflows/ci.yml`, `apps/api/src/test/` (helper), `README.md` (new script)

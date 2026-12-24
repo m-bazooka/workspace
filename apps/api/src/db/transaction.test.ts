@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
+import { truncateTestTables } from "../test/database.js";
 import { createPool } from "./pool.js";
 import { withTransaction } from "./transaction.js";
 
@@ -12,6 +13,7 @@ describe("withTransaction", () => {
   let pool: Pool;
 
   beforeAll(async () => {
+    await truncateTestTables();
     pool = createPool(testDatabaseUrl);
     await pool.query("DROP TABLE IF EXISTS transaction_probe");
     await pool.query("CREATE TABLE transaction_probe (id serial PRIMARY KEY, label text NOT NULL)");

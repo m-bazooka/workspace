@@ -26,8 +26,8 @@ We do mock: the email sender (assert "a reset email was sent to X"), the clock w
 ## 3. Test database approach
 
 - A separate database `workspace_test` in the same Docker Postgres. Locally, `docker/postgres/init.sql` creates it when the volume is first created. In CI, the workflow creates it with `psql`, because a GitHub Actions service container does not run init scripts.
-- Migrations run once before the test suite. Not wired up yet: in Phase 0, `npm run db:migrate` migrates `DATABASE_URL` (the `workspace` database), and nothing migrates `workspace_test`. With no business migrations this changes nothing. Phase 1 adds the first table, so it also adds a test-database migration step.
-- Each test file starts from a clean state (truncate tables) and creates only the data it needs through small factory helpers (`createUser()`, `createOrgWithOwner()`).
+- Migrations run once before the test suite. `npm run db:migrate` migrates `DATABASE_URL` (the `workspace` database). `npm run db:migrate:test` migrates `TEST_DATABASE_URL` (`workspace_test`) with the same files in `apps/api/migrations`. CI runs both before `npm test`.
+- Each test file starts from a clean state (truncate tables) and creates only the data it needs through small factory helpers (`createUser()`, `createOrgWithOwner()`). API test files run one at a time, because they share `workspace_test`.
 - Tests do not depend on each other or on execution order.
 
 Alternative considered: Testcontainers (a fresh Postgres container per test run). Cleaner isolation, but slower and more moving parts on Windows. Revisit if shared-database tests become flaky.

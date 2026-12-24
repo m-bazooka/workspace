@@ -81,6 +81,7 @@ jobs:
         run: |
           printf 'DATABASE_URL=%s\nTEST_DATABASE_URL=%s\n' "$DATABASE_URL" "$TEST_DATABASE_URL" > .env
           npm run db:migrate
+          npm run db:migrate:test
 
       # Runs unit, component, and integration tests together (one Vitest run).
       - name: Test
