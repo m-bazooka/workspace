@@ -5,11 +5,19 @@ import type { Pool } from "pg";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 import { readinessHandler } from "./health/health.routes.js";
+import { csrf } from "./middleware/csrf.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { NotFoundError } from "./shared/errors.js";
 
-export function createApp(options: { logger: Logger; database?: Pool; version?: string }): Express {
+const API_V1_PATH = "/api/v1";
+
+export function createApp(options: {
+  logger: Logger;
+  appOrigin: string;
+  database?: Pool;
+  version?: string;
+}): Express {
   const app = express();
 
   app.disable("x-powered-by");
@@ -22,6 +30,7 @@ export function createApp(options: { logger: Logger; database?: Pool; version?: 
       redact: ["req.headers.authorization", "req.headers.cookie", 'res.headers["set-cookie"]'],
     }),
   );
+  app.use(API_V1_PATH, csrf(options.appOrigin));
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/health/live", (_req, res) => {
@@ -39,7 +48,7 @@ export function createApp(options: { logger: Logger; database?: Pool; version?: 
 
   // Feature routers will be mounted here as they are implemented.
   const apiV1Router = express.Router();
-  app.use("/api/v1", apiV1Router);
+  app.use(API_V1_PATH, apiV1Router);
 
   app.use((req, _res, next) => {
     next(new NotFoundError(`No route matches ${req.method} ${req.path}.`));

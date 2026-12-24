@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.6 at the review stop on `phase-1/server-sessions`. Steps 1.1–1.5 are on `main`.
+**Status:** In progress. Step 1.7 at the review stop on `phase-1/csrf-protection`. Steps 1.1–1.6 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -361,7 +361,7 @@ Objective: Create, look up, refresh, and delete server-side sessions.
 - [x] `middleware/authenticate.ts`: valid session → public `req.user`; missing, unknown, or expired → 401
 - [x] Integration tests: valid, expired (idle and absolute), unknown, and revoked sessions, plus throttled activity updates
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. [Pull request 16](https://github.com/m-bazooka/workspace/pull/16) merged to `main`.
 
 Files: `apps/api/src/modules/auth/session.ts`, `session.repository.ts`, `apps/api/src/middleware/authenticate.ts`, `apps/api/src/types/express.d.ts`, `apps/api/src/app.ts`, tests
 
@@ -371,13 +371,13 @@ Concepts: authentication vs authorization, session fixation, idle vs absolute ex
 
 Objective: Cross-site forms cannot trigger unsafe requests with the user's cookie.
 
-- [ ] `middleware/csrf.ts`: on `POST`, `PUT`, `PATCH`, `DELETE`, require an allowed `Origin` and the `X-Requested-With` header; otherwise 403 Problem Details
-- [ ] Allowed origin comes from configuration (validated in `env.ts`, documented in `.env.example`)
-- [ ] Tests: missing header → 403; foreign `Origin` → 403; same origin with header → passes; `GET` is not affected
-- [ ] Commit
+- [x] `middleware/csrf.ts`: before body parsing on `/api/v1` writes, require the configured `Origin` and `X-Requested-With: XMLHttpRequest`; otherwise return 403 Problem Details. `GET`, `HEAD`, and `OPTIONS` pass through.
+- [x] Validate `APP_ORIGIN` in `env.ts`, default to the Vite origin locally, and require an explicit origin in production. Document it in `.env.example` and `README.md`.
+- [x] HTTP tests cover missing and foreign headers, accepted writes, untouched reads, and 400 for malformed JSON on a trusted write. Browser smoke test through Vite confirmed the guard and health check behavior.
+- [x] Commit
 - [ ] ⏸ Review stop
 
-Files: `apps/api/src/middleware/csrf.ts`, `apps/api/src/config/env.ts`, `.env.example`, tests
+Files: `apps/api/src/middleware/csrf.ts`, `apps/api/src/config/env.ts`, `apps/api/src/app.ts`, `apps/api/src/server.ts`, `.env.example`, `README.md`, tests
 
 Concepts: what CSRF is, why `SameSite=Lax` alone is not enough, why a custom header works.
 
@@ -427,7 +427,7 @@ Concepts: how the frontend learns who is logged in without reading the cookie.
 
 Objective: Typed request functions and hooks for the four endpoints.
 
-- [ ] Extend `lib/api-client.ts`: JSON `POST`, the `X-Requested-With` header on unsafe methods, Problem Details parsed into `ApiError`
+- [ ] Extend `lib/api-client.ts`: JSON `POST`, `X-Requested-With: XMLHttpRequest` on unsafe methods, Problem Details parsed into `ApiError`
 - [ ] `features/auth/api.ts` and hooks: `useCurrentUser`, `useRegister`, `useLogin`, `useLogout` (TanStack Query; logout clears the cache)
 - [ ] Decide between MSW and a stubbed `fetch` for component tests ([TESTING_STRATEGY.md section 2](TESTING_STRATEGY.md#2-what-we-deliberately-do-not-mock))
 - [ ] Tests for the client and hooks

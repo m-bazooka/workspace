@@ -5,7 +5,8 @@ import pino from "pino";
 import { createApp } from "./app.js";
 import { SESSION_COOKIE_NAME, setSessionCookie } from "./modules/auth/session.js";
 
-const app = createApp({ logger: pino({ level: "silent" }) });
+const appOrigin = "https://app.example.com";
+const app = createApp({ logger: pino({ level: "silent" }), appOrigin });
 
 describe("GET /health/live", () => {
   it("returns 200 and does not claim a database check", async () => {
@@ -45,6 +46,8 @@ describe("invalid JSON", () => {
     async (path) => {
       const response = await request(app)
         .post(path)
+        .set("Origin", appOrigin)
+        .set("X-Requested-With", "XMLHttpRequest")
         .set("Content-Type", "application/json")
         .send("{");
 
@@ -59,6 +62,32 @@ describe("invalid JSON", () => {
   );
 });
 
+describe("CSRF guard on /api/v1", () => {
+  it("rejects untrusted writes before parsing their body", async () => {
+    const response = await request(app)
+      .post("/api/v1/missing")
+      .set("Origin", appOrigin)
+      .set("Content-Type", "application/json")
+      .send("{");
+
+    expect(response.status).toBe(403);
+    expect(response.body).toMatchObject({
+      type: "https://workspace.dev/problems/forbidden",
+      status: 403,
+    });
+  });
+
+  it("passes trusted writes through to routing", async () => {
+    const response = await request(app)
+      .post("/api/v1/missing")
+      .set("Origin", appOrigin)
+      .set("X-Requested-With", "XMLHttpRequest")
+      .send({});
+
+    expect(response.status).toBe(404);
+  });
+});
+
 it("redacts incoming and outgoing session cookies from HTTP logs", async () => {
   const lines: string[] = [];
   const logger = pino({}, { write: (line) => lines.push(line) });
@@ -69,7 +98,7 @@ it("redacts incoming and outgoing session cookies from HTTP logs", async () => {
     setSessionCookie(res, outgoingToken, "development");
     next();
   });
-  wrapper.use(createApp({ logger }));
+  wrapper.use(createApp({ logger, appOrigin }));
 
   const response = await request(wrapper)
     .get("/health/live")

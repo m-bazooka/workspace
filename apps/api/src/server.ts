@@ -7,7 +7,7 @@ import pino from "pino";
 const env = readEnvOrExit(process.env);
 const logger = pino({ level: env.LOG_LEVEL });
 const pool = createPool(env.DATABASE_URL);
-const app = createApp({ logger, database: pool });
+const app = createApp({ logger, database: pool, appOrigin: env.APP_ORIGIN });
 const server = createServer(app);
 
 server.listen(env.PORT, env.HOST, () => {
