@@ -253,7 +253,7 @@ Default isolation level `READ COMMITTED` plus explicit row locks where needed. W
 - Each migration has a `down` for local development; production rollback is a forward fix.
 - Production-safe patterns: expand/contract; `CREATE INDEX CONCURRENTLY` for large tables; add `NOT NULL` columns in steps (add nullable → backfill → set not null).
 - Two database roles: `workspace_migrator` (owns schema, runs migrations) and `workspace_app` (only `SELECT/INSERT/UPDATE/DELETE`). The running API cannot drop tables even if compromised. Not built yet: locally and in CI, one `workspace` role owns everything.
-- CI applies all migrations to an empty database on every run. In Phase 0 that is the `workspace` database. `workspace_test` is not migrated yet (see [TESTING_STRATEGY.md section 3](TESTING_STRATEGY.md#3-test-database-approach)).
+- CI applies all migrations to an empty database on every run, for both `workspace` and `workspace_test` (see [TESTING_STRATEGY.md section 3](TESTING_STRATEGY.md#3-test-database-approach)).
 - Local connection: Docker Compose publishes Postgres 17 on host port **5433** (5432 inside the Compose network), because 5432 is often taken by another local Postgres. `.env.example` documents `DATABASE_URL` and `TEST_DATABASE_URL`.
 
 ## 10. Synthetic data
