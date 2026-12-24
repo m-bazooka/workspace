@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.2 at the review stop on `phase-1/users-and-sessions`. Step 1.1 is still open as pull request 10.
+**Status:** In progress. Step 1.3 at the review stop on `phase-1/auth-contracts`. Steps 1.1 and 1.2 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -310,10 +310,10 @@ Concepts: functional unique index, `bytea`, why only a hash of the token is stor
 
 Objective: One set of Zod schemas for the four auth endpoints, shared by API and web.
 
-- [ ] `packages/contracts/src/auth.ts`: register and login request schemas (email normalized, display name 1–100, password 12–128), the public user response schema (never a password hash)
-- [ ] A Problem Details schema with the optional `errors` list (ARCHITECTURE.md section 6), so the web app can read validation errors
-- [ ] Unit tests for valid and invalid payloads, including the password length limits
-- [ ] Commit
+- [x] `packages/contracts/src/auth.ts`: register and login request schemas (email normalized, display name 1–100, password 12–128), the public user response schema (never a password hash)
+- [x] A Problem Details schema with the optional `errors` list (ARCHITECTURE.md section 6), so the web app can read validation errors
+- [x] Unit tests for valid and invalid payloads, including the password length limits
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `packages/contracts/src/auth.ts`, `packages/contracts/src/problem.ts`, their tests, `packages/contracts/src/index.ts`
