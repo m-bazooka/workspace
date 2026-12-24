@@ -1,7 +1,7 @@
 # Build from the repository root:
 #   docker build -f apps/api/Dockerfile -t workspace-api:0.0.0 .
 
-FROM node:24-bookworm-slim AS deps
+FROM node:25-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/package.json
@@ -16,7 +16,7 @@ COPY apps/api/src apps/api/src
 RUN npx tsc -p packages/contracts/tsconfig.build.json --pretty false \
   && npx tsc -p apps/api/tsconfig.build.json --pretty false
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:25-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
