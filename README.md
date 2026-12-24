@@ -4,7 +4,7 @@ A multi-tenant project management SaaS: organizations, members, projects, tasks,
 
 ## Status
 
-Phase 0 (foundation) is built: npm workspaces, strict TypeScript, ESLint and Prettier, Vitest, PostgreSQL and Mailpit in Docker Compose, an Express API with health checks, a web status page, an API Docker image, and CI on every pull request. There are no product features yet. Phase 1 (registration, login, logout, current user) is planned and waits for review. See [Development steps](docs/DEVELOPMENT_STEPS.md) and [Development phases](docs/ARCHITECTURE.md#13-development-phases).
+Phase 0 (foundation) is built: npm workspaces, strict TypeScript, ESLint and Prettier, Vitest, PostgreSQL and Mailpit in Docker Compose, an Express API with health checks, a web status page, an API Docker image, and CI on every pull request. Phase 1 (registration, login, logout, current user) has started. See [Development steps](docs/DEVELOPMENT_STEPS.md) and [Development phases](docs/ARCHITECTURE.md#13-development-phases).
 
 ## Documentation
 
@@ -43,7 +43,8 @@ From the repository root:
 corepack npm ci                 # install exactly what package-lock.json lists
 cp .env.example .env            # PowerShell: Copy-Item .env.example .env
 corepack npm run db:up          # start PostgreSQL 17 and Mailpit in Docker
-corepack npm run db:migrate     # apply migrations (creates the pgmigrations table; no business tables yet)
+corepack npm run db:migrate     # apply migrations to the development database
+corepack npm run db:migrate:test # apply the same migrations to workspace_test
 ```
 
 `.env` is git-ignored. The passwords in `.env.example` are placeholders for the local Docker containers, not staging or production secrets.
@@ -74,8 +75,9 @@ Open http://localhost:5173/. On Windows, Vite may listen only on `localhost` (IP
 | `corepack npm run db:up` | Start PostgreSQL and Mailpit |
 | `corepack npm run db:down` | Stop and remove the containers. The data volume is kept. |
 | `corepack npm run db:psql` | Open `psql` inside the Postgres container |
-| `corepack npm run db:migrate` | Apply pending migrations from `apps/api/migrations` |
-| `corepack npm run db:migrate:down` | Roll back the last migration |
+| `corepack npm run db:migrate` | Apply pending migrations from `apps/api/migrations` to the development database |
+| `corepack npm run db:migrate:test` | Apply the same migrations to `workspace_test` |
+| `corepack npm run db:migrate:down` | Roll back the last migration on the development database |
 | `corepack npm run db:migrate:create -- <name>` | Create a new SQL migration file |
 
 The migrate scripts read `.env` with `node --env-file=.env`. Do not run `docker compose down -v`: `-v` deletes the database volume and all local data.
@@ -92,7 +94,7 @@ corepack npm test               # Vitest: unit, component, and integration tests
 corepack npm run build          # tsc -b (type declarations only, no JavaScript)
 ```
 
-`corepack npm test` needs `.env` and the Docker PostgreSQL running, because the integration tests connect to `workspace_test` through `TEST_DATABASE_URL`.
+`corepack npm test` needs `.env`, the Docker PostgreSQL running, and `corepack npm run db:migrate:test`, because the integration tests connect to `workspace_test` through `TEST_DATABASE_URL`.
 
 ### Production builds
 

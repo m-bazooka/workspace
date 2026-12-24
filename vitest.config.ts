@@ -24,6 +24,9 @@ export default defineConfig({
           root: "apps/api",
           environment: "node",
           include: ["src/**/*.test.ts"],
+          // Integration tests share workspace_test. Running files in parallel
+          // lets one file truncate or drop a table another file is still using.
+          fileParallelism: false,
         },
       },
       {

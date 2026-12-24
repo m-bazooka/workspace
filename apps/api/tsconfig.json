@@ -11,6 +11,6 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.test.ts"],
+  "exclude": ["src/**/*.test.ts", "src/test/**"],
   "references": [{ "path": "../../packages/contracts" }, { "path": "./tsconfig.test.json" }]
 }
