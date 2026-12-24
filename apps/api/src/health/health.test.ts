@@ -12,7 +12,7 @@ if (!testDatabaseUrl) {
   throw new Error("TEST_DATABASE_URL is not set. Copy .env.example to .env.");
 }
 
-const logger = pino({ level: "silent" });
+const appOptions = { logger: pino({ level: "silent" }), appOrigin: "https://app.example.com" };
 const reachablePool = createPool(testDatabaseUrl);
 // Nothing listens on port 1, so connecting fails fast with ECONNREFUSED.
 const unreachablePool = new pg.Pool({
@@ -34,7 +34,7 @@ afterAll(async () => {
 
 describe("GET /health/ready", () => {
   it("returns 200 when the database answers", async () => {
-    const app = createApp({ logger, database: reachablePool, version: "1.2.3" });
+    const app = createApp({ ...appOptions, database: reachablePool, version: "1.2.3" });
 
     const response = await request(app).get("/health/ready");
 
@@ -44,7 +44,7 @@ describe("GET /health/ready", () => {
   });
 
   it("returns 503 with a valid body when the database is unreachable", async () => {
-    const app = createApp({ logger, database: unreachablePool });
+    const app = createApp({ ...appOptions, database: unreachablePool });
 
     const response = await request(app).get("/health/ready");
 
@@ -56,7 +56,7 @@ describe("GET /health/ready", () => {
   });
 
   it("returns 503 when no pool was provided", async () => {
-    const app = createApp({ logger });
+    const app = createApp(appOptions);
 
     const response = await request(app).get("/health/ready");
 
@@ -67,7 +67,7 @@ describe("GET /health/ready", () => {
 
 describe("GET /health/live", () => {
   it("returns 200 without touching the database", async () => {
-    const app = createApp({ logger, database: unreachablePool });
+    const app = createApp({ ...appOptions, database: unreachablePool });
 
     const response = await request(app).get("/health/live");
 

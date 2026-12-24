@@ -60,6 +60,8 @@ corepack npm run dev -w @workspace/web   # Vite dev server on http://localhost:5
 
 Open http://localhost:5173/. On Windows, Vite may listen only on `localhost` (IPv6 `::1`), so `http://127.0.0.1:5173/` can fail to connect. The status page calls `/health/ready` on the Vite origin. Vite proxies `/health` and `/api` to the API at `http://127.0.0.1:3001`, so the browser only talks to one origin and the API has no CORS middleware.
 
+For writes to `/api/v1`, the API checks that the browser's `Origin` matches `APP_ORIGIN` and that the request includes `X-Requested-With: XMLHttpRequest`. `APP_ORIGIN` defaults to `http://localhost:5173` in development. If you open Vite on a different host or port, set `APP_ORIGIN` in `.env` to that browser origin and restart the API.
+
 | Service | Address |
 |---------|---------|
 | Web app (Vite) | http://localhost:5173/ |
@@ -106,6 +108,8 @@ docker build -f apps/api/Dockerfile -t workspace-api:0.0.0 .   # API image, from
 ```
 
 The root `build` script only emits type declarations. Runnable JavaScript comes from each package's `tsconfig.build.json`. The built API imports `@workspace/contracts` from its `dist/index.js` only when Node starts with `--conditions=production` (the API's `start` script and the Docker image both do this).
+
+When running the API in production mode, set `APP_ORIGIN` to the public browser origin (for example, `https://app.example.com`), not the internal API or container address.
 
 ### Continuous integration
 
