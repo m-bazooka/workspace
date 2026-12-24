@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.1 at the review stop on `phase-1/migrate-test-database`.
+**Status:** In progress. Step 1.2 at the review stop on `phase-1/users-and-sessions`. Step 1.1 is still open as pull request 10.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -294,12 +294,12 @@ Concepts: why tests need the same schema as development, test isolation.
 
 Objective: The first business tables, exactly as designed in [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
 
-- [ ] `db:migrate:create -- create-users-and-sessions` (SQL file with up and down)
-- [ ] `users`: `uuid` primary key (`gen_random_uuid()`), `email`, `display_name` (CHECK 1–100), `password_hash`, `created_at`, `updated_at`; unique index on `lower(email)`
-- [ ] `sessions`: `uuid` primary key, `user_id` (FK to `users`), `token_hash bytea` unique, `expires_at`, `last_seen_at`, `created_at`; index on `user_id`
-- [ ] Integration tests: duplicate email in another case is rejected by the database; a session cannot reference a user that does not exist; `display_name` outside 1–100 characters is rejected
-- [ ] Verify: `db:migrate`, `db:migrate:down`, `db:migrate` again on local Postgres; inspect with `psql`
-- [ ] Commit
+- [x] `db:migrate:create -- create-users-and-sessions` (SQL file with up and down)
+- [x] `users`: `uuid` primary key (`gen_random_uuid()`), `email`, `display_name` (CHECK 1–100), `password_hash`, `created_at`, `updated_at`; unique index on `lower(email)`
+- [x] `sessions`: `uuid` primary key, `user_id` (FK to `users`), `token_hash bytea` unique, `expires_at`, `last_seen_at`, `created_at`; index on `user_id`
+- [x] Integration tests: duplicate email in another case is rejected by the database; a session cannot reference a user that does not exist; `display_name` outside 1–100 characters is rejected
+- [x] Verify: `db:migrate`, `db:migrate:down`, `db:migrate` again on local Postgres; inspect with `psql`. `users` and `sessions` appeared, disappeared, and appeared again.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/api/migrations/<timestamp>_create-users-and-sessions.sql`, an integration test under `apps/api/src/`
