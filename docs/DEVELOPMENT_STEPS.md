@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.3 at the review stop on `phase-1/auth-contracts`. Steps 1.1 and 1.2 are on `main`.
+**Status:** In progress. Step 1.4 at the review stop on `phase-1/api-validation`. Steps 1.1–1.3 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -314,7 +314,7 @@ Objective: One set of Zod schemas for the four auth endpoints, shared by API and
 - [x] A Problem Details schema with the optional `errors` list (ARCHITECTURE.md section 6), so the web app can read validation errors
 - [x] Unit tests for valid and invalid payloads, including the password length limits
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. [Pull request 13](https://github.com/m-bazooka/workspace/pull/13) merged to `main`.
 
 Files: `packages/contracts/src/auth.ts`, `packages/contracts/src/problem.ts`, their tests, `packages/contracts/src/index.ts`
 
@@ -324,14 +324,14 @@ Concepts: one schema for validation and types, why response schemas are validate
 
 Objective: The plumbing every endpoint uses, without auth logic yet.
 
-- [ ] Mount an `/api/v1` router in `app.ts`
-- [ ] `middleware/validate.ts`: validates body, params, and query with a Zod schema; failure returns 422 Problem Details with `errors`
-- [ ] Add `ValidationError`, `UnauthorizedError` (401), `ForbiddenError` (403), `ConflictError` (409) to `shared/errors.ts`
-- [ ] Tests: 422 shape, existing 404 and 400 behavior unchanged
-- [ ] Commit
+- [x] Mount an `/api/v1` router in `app.ts`
+- [x] `middleware/validate.ts`: validates body, params, and query with a Zod schema; passes parsed data in `res.locals.validated` or returns 422 Problem Details with `errors`
+- [x] Add `ValidationError`, `UnauthorizedError` (401), `ForbiddenError` (403), `ConflictError` (409) to `shared/errors.ts` and serialize them in the error handler
+- [x] Tests: parsed input reaches the handler, invalid input returns 422, and existing 404 and 400 behavior is unchanged
+- [x] Commit
 - [ ] ⏸ Review stop
 
-Files: `apps/api/src/app.ts`, `apps/api/src/middleware/validate.ts`, `apps/api/src/shared/errors.ts`, tests
+Files: `apps/api/src/app.ts`, `apps/api/src/middleware/validate.ts`, `apps/api/src/middleware/error-handler.ts`, `apps/api/src/shared/errors.ts`, tests
 
 Concepts: 400 vs 422, why validation is middleware and not controller code.
 
