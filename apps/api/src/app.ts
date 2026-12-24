@@ -37,6 +37,10 @@ export function createApp(options: { logger: Logger; database?: Pool; version?: 
     }),
   );
 
+  // Feature routers will be mounted here as they are implemented.
+  const apiV1Router = express.Router();
+  app.use("/api/v1", apiV1Router);
+
   app.use((req, _res, next) => {
     next(new NotFoundError(`No route matches ${req.method} ${req.path}.`));
   });

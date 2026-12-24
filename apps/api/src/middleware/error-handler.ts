@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
+import type { ProblemDetails } from "@workspace/contracts";
 import type { ErrorRequestHandler } from "express";
-import { AppError, InvalidJsonError } from "../shared/errors.js";
+import { AppError, InvalidJsonError, ValidationError } from "../shared/errors.js";
 
 function isInvalidJson(error: unknown): boolean {
   return (
@@ -12,8 +14,8 @@ function isInvalidJson(error: unknown): boolean {
 }
 
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
-  const requestId = req.id;
-  const problem = isInvalidJson(error)
+  const requestId = typeof req.id === "string" ? req.id : randomUUID();
+  let problem = isInvalidJson(error)
     ? new InvalidJsonError()
     : error instanceof AppError
       ? error
@@ -21,21 +23,22 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
 
   if (problem === null) {
     req.log.error({ err: error }, "Unhandled error");
-    res.status(500).contentType("application/problem+json").json({
-      type: "https://workspace.dev/problems/internal-error",
-      title: "Internal error",
-      status: 500,
-      detail: "An unexpected error occurred.",
-      requestId,
-    });
-    return;
+    problem = new AppError(
+      500,
+      "Internal error",
+      "https://workspace.dev/problems/internal-error",
+      "An unexpected error occurred.",
+    );
   }
 
-  res.status(problem.status).contentType("application/problem+json").json({
+  const body: ProblemDetails = {
     type: problem.type,
     title: problem.title,
     status: problem.status,
     detail: problem.detail,
     requestId,
-  });
+    ...(problem instanceof ValidationError ? { errors: [...problem.errors] } : {}),
+  };
+  res.setHeader("X-Request-Id", requestId);
+  res.status(problem.status).contentType("application/problem+json").json(body);
 };
