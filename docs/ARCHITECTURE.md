@@ -204,7 +204,7 @@ Conventions are recorded in [ADR-0006](adr/0006-api-conventions.md). Summary:
 
 Validation paths start with `body`, `params`, or `query` to identify the source of the invalid field.
 
-Status codes: `200` OK, `201` Created (+ `Location`), `204` No Content, `400` malformed JSON, `401` not authenticated, `403` authenticated but not allowed, `404` not found **or not in your organization**, `409` conflict (duplicate, stale version), `422` validation failed, `429` rate limited, `500` unexpected.
+Status codes: `200` OK, `201` Created (with `Location` when the resource has a canonical read URL), `204` No Content, `400` malformed JSON, `401` not authenticated, `403` authenticated but not allowed, `404` not found **or not in your organization**, `409` conflict (duplicate, stale version), `422` validation failed, `429` rate limited, `500` unexpected.
 
 Why `404` instead of `403` for other tenants' resources: `403` confirms the resource exists, which leaks information across tenants.
 
