@@ -222,8 +222,8 @@ Concurrency: tasks and projects carry a `version` integer. `PATCH` requires the 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
 | POST | /auth/register | public | creates user + session |
-| POST | /auth/login | public | rate-limited |
-| POST | /auth/logout | session | |
+| POST | /auth/login | public | returns the public user and issues a fresh session; `429` after 20 attempts per minute per IP |
+| POST | /auth/logout | session cookie if present | revokes the presented session and clears the cookie; repeat requests return `204` |
 | GET | /auth/me | session | current user + memberships |
 | POST | /auth/password-reset/request | public | always 202 |
 | POST | /auth/password-reset/confirm | public | token + new password |
@@ -268,7 +268,7 @@ Health endpoints do not use Problem Details. `GET /health/live` returns `200 { s
 
 See [ADR-0003](adr/0003-server-side-sessions.md). On login we generate 32 random bytes, send them to the browser in a cookie, and store only their SHA-256 hash in a `sessions` table. Each request hashes the cookie value and looks the session up.
 
-Cookie: `HttpOnly` (JavaScript cannot read it, which limits XSS token theft), `Secure`, `SameSite=Lax`, `Path=/`, host-only. Sessions expire after 7 days idle or 30 days absolute; the session ID rotates on login and password change.
+Cookie: `HttpOnly` (JavaScript cannot read it, which limits XSS token theft), `Secure` outside local development, `SameSite=Lax`, `Path=/`, host-only. Sessions expire after 7 days idle or 30 days absolute. Login replaces a session presented by the browser without signing out other devices.
 
 Why not JWT: our API and frontend are same-origin with one backend, so the main JWT benefit (stateless verification across services) does not apply. JWTs cannot be revoked before they expire without a denylist (which is a session table again). Logout, "log out everywhere", and removing a member must take effect immediately.
 
@@ -303,6 +303,8 @@ Postgres Row-Level Security is a post-MVP evaluation.
 | Unauthorized file access (post-MVP attachments) | Private S3 bucket, short-lived presigned URLs issued only after an authorization check, random object keys |
 
 Rate-limit caveat: `express-rate-limit`'s default memory store is per process. With 2+ containers, limits are per container. Acceptable for MVP; post-MVP options are a Postgres-backed store or AWS WAF rate rules.
+
+The login-only baseline uses Express's default connection IP and does not trust forwarded IP headers. Behind a proxy, callers can share that proxy's bucket until the trusted proxy chain is configured. Phase 10 covers that configuration, per-email limits, and the other credential routes.
 
 ## 8. Testing
 

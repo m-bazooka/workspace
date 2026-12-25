@@ -8,6 +8,11 @@ const hashOptions = {
   parallelism: 1,
 } satisfies HashOptions;
 
+// Generated from a discarded random value with the same profile as hashPassword.
+// Update this non-account hash whenever the profile changes.
+export const DUMMY_PASSWORD_HASH =
+  "$argon2id$v=19$m=19456,t=2,p=1$dYTBJfUKT6MeCbQpjZhJ1A$gZpNFO8f+SIIkfNOA1rgxGZVLxGDKZRoomMiAVwD4PU";
+
 export function hashPassword(password: string): Promise<string> {
   // The library generates a fresh salt and includes it with the parameters in the stored hash.
   return argon2.hash(password, hashOptions);
