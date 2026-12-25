@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.8 at the review stop on `phase-1/register`. Steps 1.1–1.7 are on `main`.
+**Status:** In progress. Step 1.9 at the review stop on `phase-1/login-logout`. Steps 1.1–1.8 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -389,7 +389,7 @@ Objective: `POST /api/v1/auth/register` creates a user and logs them in.
 - [x] Hash the password before opening a transaction. Insert the user and session together with `withTransaction`; after commit, set the cookie and return `201` with the public user and `Cache-Control: no-store`. No `Location`: there is no canonical user read URL for this response.
 - [x] Integration tests: cookie flags and persisted hashes, concurrent case-insensitive duplicates → 409 for the loser, missing or invalid fields (including NUL in a display name) → 422, CSRF failures → 403, credentials excluded from the response body and logs, and a session-insert failure rolls back the user.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. [Pull request 18](https://github.com/m-bazooka/workspace/pull/18) merged to `main`.
 
 Files: `apps/api/src/modules/auth/auth.routes.ts`, `auth.controller.ts`, `auth.service.ts`, `user.repository.ts`, `register.test.ts`; `apps/api/src/app.ts`, `apps/api/src/server.ts`; `packages/contracts/src/auth.ts` and `auth.test.ts`
 
@@ -399,11 +399,11 @@ Concepts: why register is a transaction, mapping a unique-violation error to 409
 
 Objective: `POST /api/v1/auth/login` and `POST /api/v1/auth/logout`.
 
-- [ ] Login: verify the password; on success create a new session (new token on every login) and set the cookie
-- [ ] Unknown email and wrong password return the same 401 body, and both run a password verification so timing is similar
-- [ ] Logout: delete the session row, clear the cookie, `204`
-- [ ] Integration tests: login success; identical 401s; logout makes the old cookie return 401 on the next request
-- [ ] Commit
+- [x] Login: verify the password and issue a new token. If the browser presented a session, replace it in one transaction without revoking other sessions. Return `200` with public fields and a session cookie.
+- [x] Unknown email and wrong password return the same `401` problem (apart from the per-request ID). Both run one Argon2id verification.
+- [x] Logout: delete the presented session, clear the cookie, and return `204`. Repeated requests also return `204`.
+- [x] PostgreSQL integration tests cover login, identical credential failures, rotation and rollback, logout revocation, retries, validation, and CSRF.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/api/src/modules/auth/*`, tests
