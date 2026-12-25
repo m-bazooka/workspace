@@ -224,7 +224,7 @@ Concurrency: tasks and projects carry a `version` integer. `PATCH` requires the 
 | POST | /auth/register | public | creates user + session |
 | POST | /auth/login | public | returns the public user and issues a fresh session; `429` after 20 attempts per minute per IP |
 | POST | /auth/logout | session cookie if present | revokes the presented session and clears the cookie; repeat requests return `204` |
-| GET | /auth/me | session | current user + memberships |
+| GET | /auth/me | session | public user only in Phase 1; memberships come in Phase 2. Responses use `Cache-Control: no-store`. |
 | POST | /auth/password-reset/request | public | always 202 |
 | POST | /auth/password-reset/confirm | public | token + new password |
 | PATCH | /users/me | session | profile |

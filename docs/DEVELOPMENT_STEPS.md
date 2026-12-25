@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.9 at the review stop on `phase-1/login-logout`. Steps 1.1–1.8 are on `main`.
+**Status:** In progress. Step 1.10 at the review stop on `phase-1/current-user`. Steps 1.1–1.9 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -405,7 +405,7 @@ Objective: `POST /api/v1/auth/login` and `POST /api/v1/auth/logout`.
 - [x] Logout: delete the presented session, clear the cookie, and return `204`. Repeated requests also return `204`.
 - [x] PostgreSQL integration tests cover login, identical credential failures, rotation and rollback, logout revocation, retries, validation, and CSRF.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. [Pull request 19](https://github.com/m-bazooka/workspace/pull/19) merged to `main`.
 
 Files: `apps/api/src/modules/auth/*`, tests
 
@@ -415,12 +415,12 @@ Concepts: account enumeration, why logout must be server-side.
 
 Objective: `GET /api/v1/auth/me` returns the logged-in user.
 
-- [ ] Route behind `authenticate`; returns the public user schema
-- [ ] Integration tests: 200 with a session, 401 without, 401 after logout
-- [ ] Commit
+- [x] Route behind `authenticate`; returns the public user schema, with `Cache-Control: no-store` on successes and errors.
+- [x] PostgreSQL integration tests use `/auth/me` for real session checks: `200` with a valid cookie, `401` without and after logout.
+- [x] Commit
 - [ ] ⏸ Review stop
 
-Files: `apps/api/src/modules/auth/*`, tests
+Files: `apps/api/src/modules/auth/auth.routes.ts`, `auth.controller.ts`, `login-logout.test.ts`, and `docs/ARCHITECTURE.md`
 
 Concepts: how the frontend learns who is logged in without reading the cookie.
 

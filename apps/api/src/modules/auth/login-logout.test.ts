@@ -1,13 +1,9 @@
 import { problemDetailsSchema, publicUserSchema } from "@workspace/contracts";
-import express from "express";
 import pino from "pino";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../app.js";
 import { createPool } from "../../db/pool.js";
-import { authenticate } from "../../middleware/authenticate.js";
-import { errorHandler } from "../../middleware/error-handler.js";
-import { requestId } from "../../middleware/request-id.js";
 import { truncateTestTables } from "../../test/database.js";
 import * as passwords from "./password.js";
 import { findActiveSession } from "./session.repository.js";
@@ -21,13 +17,12 @@ if (!databaseUrl) {
 
 const database = createPool(databaseUrl);
 const appOrigin = "https://app.example.com";
-const app = express();
-// Exercise the real authentication middleware without adding /auth/me early.
-app.get("/test-protected", requestId, authenticate(database), (_req, res) => {
-  res.sendStatus(204);
+const app = createApp({
+  logger: pino({ level: "silent" }),
+  appOrigin,
+  database,
+  environment: "test",
 });
-app.use(createApp({ logger: pino({ level: "silent" }), appOrigin, database, environment: "test" }));
-app.use(errorHandler);
 
 const email = "Alex@Example.COM";
 const password = " a long test password ";
@@ -61,11 +56,12 @@ async function loginCookie(previousCookie?: string): Promise<string> {
   return cookie;
 }
 
-function protectedRead(cookie: string) {
-  return request(app).get("/test-protected").set("Cookie", cookie);
+function getCurrentUser(cookie?: string) {
+  const pending = request(app).get("/api/v1/auth/me");
+  return cookie === undefined ? pending : pending.set("Cookie", cookie);
 }
 
-describe("login and logout", () => {
+describe("session auth endpoints", () => {
   beforeAll(async () => {
     storedHash = await passwords.hashPassword(password);
   });
@@ -77,6 +73,31 @@ describe("login and logout", () => {
     );
   });
   afterAll(() => database.end());
+
+  it("returns only the current public user without write headers and never caches the response", async () => {
+    const cookie = await loginCookie();
+    const response = await getCurrentUser(cookie);
+
+    expect(response.status).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    const user = publicUserSchema.parse(response.body);
+    expect(user).toMatchObject({ email, displayName: "Alex" });
+    expect(response.body).toEqual(user);
+    expect(response.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("returns a non-cacheable 401 Problem Details when no cookie is sent", async () => {
+    const response = await getCurrentUser().set("X-Request-Id", "missing-session");
+
+    expect(response.status).toBe(401);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.headers["content-type"]).toMatch(/application\/problem\+json/);
+    expect(problemDetailsSchema.parse(response.body)).toMatchObject({
+      type: "https://workspace.dev/problems/unauthorized",
+      status: 401,
+      requestId: "missing-session",
+    });
+  });
 
   it("finds a mixed-case stored email, issues a secure cookie, and returns only public fields", async () => {
     const response = await postAuth("login").send({ email: ` ${email.toLowerCase()} `, password });
@@ -133,9 +154,9 @@ describe("login and logout", () => {
     const replacement = await loginCookie(first);
 
     expect(new Set([first, otherDevice, replacement]).size).toBe(3);
-    expect((await protectedRead(first)).status).toBe(401);
-    expect((await protectedRead(replacement)).status).toBe(204);
-    expect((await protectedRead(otherDevice)).status).toBe(204);
+    expect((await getCurrentUser(first)).status).toBe(401);
+    expect((await getCurrentUser(replacement)).status).toBe(200);
+    expect((await getCurrentUser(otherDevice)).status).toBe(200);
   });
 
   it("does not revoke the current session on a failed login", async () => {
@@ -145,7 +166,7 @@ describe("login and logout", () => {
       .send({ email, password: password.trim() });
 
     expect(response.status).toBe(401);
-    expect((await protectedRead(cookie)).status).toBe(204);
+    expect((await getCurrentUser(cookie)).status).toBe(200);
   });
 
   it("keeps the previous session when PostgreSQL rejects its replacement", async () => {
@@ -159,14 +180,14 @@ describe("login and logout", () => {
 
       expect(response.status).toBe(500);
       expect(response.headers["set-cookie"]).toBeUndefined();
-      expect((await protectedRead(cookie)).status).toBe(204);
+      expect((await getCurrentUser(cookie)).status).toBe(200);
     } finally {
       generator.mockRestore();
     }
 
     const retry = await loginCookie(cookie);
-    expect((await protectedRead(retry)).status).toBe(204);
-    expect((await protectedRead(cookie)).status).toBe(401);
+    expect((await getCurrentUser(retry)).status).toBe(200);
+    expect((await getCurrentUser(cookie)).status).toBe(401);
   });
 
   it("revokes the server-side session, clears the cookie, and permits logout retries", async () => {
@@ -193,8 +214,10 @@ describe("login and logout", () => {
       hashSessionToken(token),
     ]);
     expect(rowCount).toBe(0);
-    expect((await protectedRead(cookie)).status).toBe(401);
-    expect((await protectedRead(otherDevice)).status).toBe(204);
+    const revoked = await getCurrentUser(cookie);
+    expect(revoked.status).toBe(401);
+    expect(revoked.headers["cache-control"]).toBe("no-store");
+    expect((await getCurrentUser(otherDevice)).status).toBe(200);
     expect((await postAuth("logout").set("Cookie", cookie)).status).toBe(204);
     expect((await postAuth("logout")).status).toBe(204);
   });
@@ -219,7 +242,7 @@ describe("login and logout", () => {
       expect(response.status).toBe(403);
       expect(response.headers["set-cookie"]).toBeUndefined();
     }
-    expect((await protectedRead(cookie)).status).toBe(204);
+    expect((await getCurrentUser(cookie)).status).toBe(200);
   });
 
   it("rate-limits login before password verification and includes a retry hint", async () => {
