@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { healthResponseSchema, type HealthResponse } from "@workspace/contracts";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiGet } from "@/lib/api-client";
@@ -26,6 +27,17 @@ export function StatusPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold tracking-tight">WorkSpace</h1>
+      <nav className="flex flex-wrap gap-4 text-sm" aria-label="Account">
+        <Link className="underline" to="/login">
+          Log in
+        </Link>
+        <Link className="underline" to="/register">
+          Create an account
+        </Link>
+        <Link className="underline" to="/account">
+          Account
+        </Link>
+      </nav>
 
       <Card>
         <CardHeader>

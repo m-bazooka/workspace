@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.11 at the review stop on `phase-1/web-auth-api`. Steps 1.1–1.10 are on `main`.
+**Status:** In progress. Step 1.12 at the review stop on `phase-1/auth-screens`. Steps 1.1–1.11 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -433,7 +433,7 @@ Objective: Typed request functions and hooks for the four endpoints.
 - [x] Use a stubbed `fetch` for web tests; keep the API functions and hooks real ([TESTING_STRATEGY.md section 2](TESTING_STRATEGY.md#2-what-we-deliberately-do-not-mock)).
 - [x] Test the client and hooks, including cancellation and logout cache behavior.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop — merged in [PR #21](https://github.com/m-bazooka/workspace/pull/21).
 
 Files: `apps/web/src/lib/api-client.ts`, `apps/web/src/features/auth/api.ts`, `apps/web/src/features/auth/hooks.ts`, tests
 
@@ -443,12 +443,12 @@ Concepts: query keys and invalidation, why the browser never touches the session
 
 Objective: The screens a user sees.
 
-- [ ] Install React Hook Form and the Zod resolver; add only the shadcn components these forms need
-- [ ] `/register` and `/login` pages using the shared contract schemas; show field errors from 422 and a single message for 401 and 409
-- [ ] A protected route: logged out → `/login`; logged in → a minimal page with the user's name and a Log out button
-- [ ] Component tests: validation messages, submit, server errors, redirect when logged out
-- [ ] Verify in the browser: register, reload (still logged in), log out, log in, wrong password, duplicate email, keyboard-only use
-- [ ] Commit
+- [x] Install React Hook Form and the Zod resolver; add the shadcn `Input` and reuse `Card` and `Button`.
+- [x] `/register` and `/login` use the shared contract schemas, map 422 field errors, and show one form-level message for login 401 or registration 409.
+- [x] `/account` shows the user's name and Log out button. Signed-out users go to `/login`; session-check failures stay on `/account` with a retry.
+- [x] Component tests cover validation, submission, server errors, signed-out redirects, session retries, and logout.
+- [x] Verified in Edge against the local API and database: registration, reload with session intact, logout, login, wrong password, duplicate email, and keyboard-only registration and logout.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/web/package.json`, `apps/web/src/app/router.tsx`, `apps/web/src/features/auth/*`, `apps/web/src/components/ui/*` (generated), tests
