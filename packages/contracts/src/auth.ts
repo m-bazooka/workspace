@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { organizationMembershipSchema } from "./organizations.js";
 
 // Trim and lowercase before the email check so " Alex@Example.com " is stored
 // and compared as "alex@example.com". The database unique index uses lower(email).
@@ -25,7 +26,7 @@ export const loginRequestSchema = z.object({
   password: passwordSchema,
 });
 
-// The public user is what register, login, and /auth/me may return.
+// The public user is what register and login return.
 // passwordHash is absent, and z.object strips unknown keys, so a hash cannot
 // pass through this schema into a response the web app reads.
 export const publicUserSchema = z.object({
@@ -35,6 +36,13 @@ export const publicUserSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 
+// /auth/me returns the public user plus the caller's memberships.
+// Register and login still return publicUserSchema only.
+export const currentUserSchema = publicUserSchema.extend({
+  memberships: z.array(organizationMembershipSchema),
+});
+
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type PublicUser = z.infer<typeof publicUserSchema>;
+export type CurrentUser = z.infer<typeof currentUserSchema>;
