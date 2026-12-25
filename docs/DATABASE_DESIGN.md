@@ -1,6 +1,6 @@
 # WorkSpace — Database Design
 
-Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11 and the Phase 1 implementation in Step 1.13: `users` and `sessions` exist as designed. Later tables are still the plan. Each table is created by the vertical slice that first needs it, not all at once.
+Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11 and the Phase 1 implementation in Step 1.13: `users` and `sessions` exist as designed. Step 2.1 added `organizations` and `organization_members`. Later tables are still the plan. Each table is created by the vertical slice that first needs it, not all at once.
 
 ## 1. Principles
 
