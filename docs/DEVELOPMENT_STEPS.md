@@ -481,7 +481,7 @@ Note: the review found documentation drift, not missing Phase 1 behavior. `ARCHI
 
 ## Phase 2 — Organizations: create, list, switch, rename; app shell
 
-**Status:** In progress. Step 2.1 on `phase-2/org-tables`. Phase 1 is on `main`.
+**Status:** In progress. Step 2.2 on `phase-2/org-contracts`. Step 2.1 is on `main`.
 
 **Goal:** A signed-in user can create an organization and become its owner, see only the organizations they belong to, switch the active organization in the URL, and rename an organization they own. The app gains a shell with a sidebar and top bar.
 
@@ -502,7 +502,7 @@ Objective: The tenant tables from [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
 - [x] Integration tests: a membership cannot reference a missing user or organization; an invalid role is rejected
 - [x] Verify: migrate up, down, and up again on `workspace_test`. The new tables appeared, disappeared, and appeared again. 145 tests passed.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop — merged in [PR #24](https://github.com/m-bazooka/workspace/pull/24).
 
 Files: `apps/api/migrations/<timestamp>_create-organizations-and-members.sql`, an integration test under `apps/api/src/`
 
@@ -512,10 +512,10 @@ Concepts: composite primary keys, why the organization is the tenant boundary.
 
 Objective: Shared Zod schemas for create, list, read, and rename.
 
-- [ ] Request and response schemas in `packages/contracts`, including the membership role
-- [ ] Extend the current-user response so `/auth/me` can return memberships
-- [ ] Unit tests for valid and invalid payloads
-- [ ] Commit
+- [x] Request and response schemas in `packages/contracts`, including the membership role. Create and rename accept a trimmed name. Responses include `id`, `name`, `slug`, and the caller's `role`.
+- [x] Add `currentUserSchema`: the public user plus `memberships`. Register and login still use `publicUserSchema`. The API and web app switch `/auth/me` to the new schema in Step 2.3.
+- [x] Unit tests for valid and invalid payloads. 159 tests passed.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `packages/contracts/src/organizations.ts`, current-user schema updates, tests, `packages/contracts/src/index.ts`

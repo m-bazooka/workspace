@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { loginRequestSchema, publicUserSchema, registerRequestSchema } from "./auth.js";
+import {
+  currentUserSchema,
+  loginRequestSchema,
+  publicUserSchema,
+  registerRequestSchema,
+} from "./auth.js";
 
 const validRegister = {
   email: "alex@example.com",
@@ -149,5 +154,42 @@ describe("publicUserSchema", () => {
       expect(result.data).toEqual(publicUser);
       expect(result.data).not.toHaveProperty("passwordHash");
     }
+  });
+});
+
+describe("currentUserSchema", () => {
+  const publicUser = {
+    id: "3f1c0a6e-6b2a-4d1e-9c7a-2b8f0d4e5a61",
+    email: "alex@example.com",
+    displayName: "Alex",
+    createdAt: "2026-12-24T11:00:00.000Z",
+  };
+
+  it("accepts the public user with an empty membership list", () => {
+    const result = currentUserSchema.safeParse({ ...publicUser, memberships: [] });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.memberships).toEqual([]);
+    }
+  });
+
+  it("accepts memberships for the organization switcher", () => {
+    const membership = {
+      organizationId: "7a2b1c0d-4e5f-6789-abcd-ef0123456789",
+      name: "Acme Studio",
+      slug: "acme-studio",
+      role: "owner",
+    };
+    const result = currentUserSchema.safeParse({ ...publicUser, memberships: [membership] });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.memberships).toEqual([membership]);
+    }
+  });
+
+  it("rejects a current-user payload that omits memberships", () => {
+    expect(currentUserSchema.safeParse(publicUser).success).toBe(false);
   });
 });
