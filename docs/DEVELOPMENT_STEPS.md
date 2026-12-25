@@ -481,7 +481,7 @@ Note: the review found documentation drift, not missing Phase 1 behavior. `ARCHI
 
 ## Phase 2 — Organizations: create, list, switch, rename; app shell
 
-**Status:** In progress. Step 2.3 on `phase-2/org-create-list`. Steps 2.1 and 2.2 are on `main`.
+**Status:** In progress. Step 2.4 on `phase-2/org-read-rename`. Steps 2.1–2.3 are on `main`.
 
 **Goal:** A signed-in user can create an organization and become its owner, see only the organizations they belong to, switch the active organization in the URL, and rename an organization they own. The app gains a shell with a sidebar and top bar.
 
@@ -532,7 +532,7 @@ Objective: A signed-in user can create an organization and list only their own.
 - [x] `GET /api/v1/auth/me` includes memberships
 - [x] Integration tests: unauthenticated → 401; create makes the caller owner; another user does not see that organization. 172 tests passed.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop — merged in [PR #26](https://github.com/m-bazooka/workspace/pull/26).
 
 Files: `apps/api/src/middleware/require-org-member.ts`, `apps/api/src/modules/organizations/*`, auth current-user response, tests
 
@@ -542,11 +542,11 @@ Concepts: why a missing membership is `404`, create-organization as a transactio
 
 Objective: Members can read an organization; owners can rename it.
 
-- [ ] `GET /api/v1/organizations/:orgId` behind `require-org-member`
-- [ ] `PATCH /api/v1/organizations/:orgId` for owners; other members → 403
-- [ ] A user from another organization gets `404`, not `403`
-- [ ] Integration tests for read, rename, forbidden rename, and cross-tenant `404`
-- [ ] Commit
+- [x] `GET /api/v1/organizations/:orgId` behind `require-org-member`
+- [x] `PATCH /api/v1/organizations/:orgId` for owners; other members → 403
+- [x] A user from another organization gets `404`, not `403`
+- [x] Integration tests for read, rename, forbidden rename, and cross-tenant `404`. 176 tests passed.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/api/src/modules/organizations/*`, tests

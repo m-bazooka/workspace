@@ -119,6 +119,54 @@ export async function listMembershipsForUser(
   return rows.map(toMembership);
 }
 
+export async function findOrganizationById(
+  database: Queryable,
+  organizationId: string,
+): Promise<Omit<Organization, "role"> | null> {
+  const { rows } = await database.query<OrganizationRow>(
+    `SELECT id, name, slug, created_by, created_at
+     FROM organizations
+     WHERE id = $1`,
+    [organizationId],
+  );
+  const row = rows[0];
+  if (!row) {
+    return null;
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    createdBy: row.created_by,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+export async function updateOrganizationName(
+  database: Queryable,
+  organizationId: string,
+  name: string,
+): Promise<Omit<Organization, "role"> | null> {
+  const { rows } = await database.query<OrganizationRow>(
+    `UPDATE organizations
+     SET name = $2
+     WHERE id = $1
+     RETURNING id, name, slug, created_by, created_at`,
+    [organizationId, name],
+  );
+  const row = rows[0];
+  if (!row) {
+    return null;
+  }
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    createdBy: row.created_by,
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
 export async function listOrganizationsForUser(
   database: Queryable,
   userId: string,

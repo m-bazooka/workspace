@@ -3,16 +3,19 @@ import type {
   Organization,
   OrganizationListItem,
   OrganizationMembership,
+  RenameOrganizationRequest,
 } from "@workspace/contracts";
 import pg, { type Pool } from "pg";
 import { withTransaction } from "../../db/transaction.js";
-import { ConflictError } from "../../shared/errors.js";
+import { ConflictError, ForbiddenError, NotFoundError } from "../../shared/errors.js";
 import {
   findMembership,
+  findOrganizationById,
   insertOrganization,
   insertOwnerMembership,
   listMembershipsForUser,
   listOrganizationsForUser,
+  updateOrganizationName,
 } from "./organizations.repository.js";
 import { organizationSlugCandidate, slugifyOrganizationName } from "./slug.js";
 
@@ -97,5 +100,47 @@ export async function loadMembership(
     return await findMembership(database, organizationId, userId);
   } catch (error) {
     throw organizationsDatabaseError("Load membership", error);
+  }
+}
+
+export async function getOrganization(
+  database: Pool,
+  membership: OrganizationMembership,
+): Promise<Organization> {
+  try {
+    const organization = await findOrganizationById(database, membership.organizationId);
+    if (organization === null) {
+      throw new NotFoundError("Organization not found.");
+    }
+    return { ...organization, role: membership.role };
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      throw error;
+    }
+    throw organizationsDatabaseError("Read organization", error);
+  }
+}
+
+export async function renameOrganization(
+  database: Pool,
+  membership: OrganizationMembership,
+  { name }: RenameOrganizationRequest,
+): Promise<Organization> {
+  if (membership.role !== "owner") {
+    throw new ForbiddenError("Only an owner can rename this organization.");
+  }
+
+  try {
+    // Keep the slug stable so existing URLs continue to identify the organization.
+    const organization = await updateOrganizationName(database, membership.organizationId, name);
+    if (organization === null) {
+      throw new NotFoundError("Organization not found.");
+    }
+    return { ...organization, role: membership.role };
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      throw error;
+    }
+    throw organizationsDatabaseError("Rename organization", error);
   }
 }
