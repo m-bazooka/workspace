@@ -1,3 +1,5 @@
+import { problemDetailsSchema, type ProblemDetails } from "@workspace/contracts";
+
 // Thin wrapper around fetch for calling the API.
 //
 // Paths are same-origin (e.g. "/health/ready"). In development the Vite dev
@@ -12,6 +14,8 @@ export class ApiError extends Error {
   readonly status: number | null;
   /** Parsed JSON body of an error response, when there was one. */
   readonly body: unknown;
+  /** Validated error details, if the response supplied a matching problem document. */
+  readonly problem: ProblemDetails | undefined;
 
   constructor(
     kind: ApiErrorKind,
@@ -23,45 +27,64 @@ export class ApiError extends Error {
     this.kind = kind;
     this.status = details.status ?? null;
     this.body = details.body;
+    const problem = problemDetailsSchema.safeParse(this.body);
+    this.problem =
+      problem.success && problem.data.status === this.status ? problem.data : undefined;
   }
 }
 
-/**
- * GETs a path and returns the parsed JSON body (typed `unknown`: the caller
- * validates it with a schema). Throws ApiError on a network failure, a non-2xx
- * response, or a body that is not JSON.
- */
-export async function apiGet(path: string, signal?: AbortSignal): Promise<unknown> {
+const accept = "application/json, application/problem+json";
+
+async function request(path: string, init: RequestInit): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(path, {
-      headers: { Accept: "application/json" },
-      ...(signal ? { signal } : {}),
-    });
+    response = await fetch(path, { ...init, credentials: "same-origin" });
   } catch (error) {
+    init.signal?.throwIfAborted();
     throw new ApiError("network", "Could not reach the API", { cause: error });
   }
 
+  if (init.method === "POST" && response.status === 204) {
+    return undefined;
+  }
+
   let body: unknown;
-  let jsonError: unknown;
   try {
     body = await response.json();
   } catch (error) {
-    jsonError = error;
+    init.signal?.throwIfAborted();
+    // Let HTTP errors keep their status even when a proxy returned HTML or no body.
+    if (response.ok) {
+      throw new ApiError("invalid-json", "The API response was not valid JSON", {
+        status: response.status,
+        cause: error,
+      });
+    }
   }
 
-  // Check the status first: an error response is an error even if its body is not JSON.
   if (!response.ok) {
     throw new ApiError("http", `The API responded with status ${response.status}`, {
       status: response.status,
       body,
     });
   }
-  if (jsonError !== undefined) {
-    throw new ApiError("invalid-json", "The API response was not valid JSON", {
-      status: response.status,
-      cause: jsonError,
-    });
-  }
   return body;
+}
+
+// Successful JSON stays unknown until the feature validates it with its schema.
+export function apiGet(path: string, signal?: AbortSignal): Promise<unknown> {
+  return request(path, { headers: { Accept: accept }, ...(signal ? { signal } : {}) });
+}
+
+export function apiPost(path: string, body?: unknown): Promise<unknown> {
+  const headers = { Accept: accept, "X-Requested-With": "XMLHttpRequest" };
+  return request(path, {
+    method: "POST",
+    ...(body === undefined
+      ? { headers }
+      : {
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+  });
 }

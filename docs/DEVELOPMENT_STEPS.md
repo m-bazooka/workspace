@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.10 at the review stop on `phase-1/current-user`. Steps 1.1–1.9 are on `main`.
+**Status:** In progress. Step 1.11 at the review stop on `phase-1/web-auth-api`. Steps 1.1–1.10 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -418,7 +418,7 @@ Objective: `GET /api/v1/auth/me` returns the logged-in user.
 - [x] Route behind `authenticate`; returns the public user schema, with `Cache-Control: no-store` on successes and errors.
 - [x] PostgreSQL integration tests use `/auth/me` for real session checks: `200` with a valid cookie, `401` without and after logout.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. [Pull request 20](https://github.com/m-bazooka/workspace/pull/20) merged to `main`.
 
 Files: `apps/api/src/modules/auth/auth.routes.ts`, `auth.controller.ts`, `login-logout.test.ts`, and `docs/ARCHITECTURE.md`
 
@@ -428,11 +428,11 @@ Concepts: how the frontend learns who is logged in without reading the cookie.
 
 Objective: Typed request functions and hooks for the four endpoints.
 
-- [ ] Extend `lib/api-client.ts`: JSON `POST`, `X-Requested-With: XMLHttpRequest` on unsafe methods, Problem Details parsed into `ApiError`
-- [ ] `features/auth/api.ts` and hooks: `useCurrentUser`, `useRegister`, `useLogin`, `useLogout` (TanStack Query; logout clears the cache)
-- [ ] Decide between MSW and a stubbed `fetch` for component tests ([TESTING_STRATEGY.md section 2](TESTING_STRATEGY.md#2-what-we-deliberately-do-not-mock))
-- [ ] Tests for the client and hooks
-- [ ] Commit
+- [x] Extend `lib/api-client.ts`: same-origin credentials, JSON `POST`, `X-Requested-With: XMLHttpRequest` on writes, empty `204`, and validated Problem Details on `ApiError`.
+- [x] `features/auth/api.ts` and hooks: `useCurrentUser`, `useRegister`, `useLogin`, `useLogout`. Only a `401` from the current-user endpoint means signed out. Successful auth mutations cancel in-flight queries, clear previous-session query data, and update the current-user observers.
+- [x] Use a stubbed `fetch` for web tests; keep the API functions and hooks real ([TESTING_STRATEGY.md section 2](TESTING_STRATEGY.md#2-what-we-deliberately-do-not-mock)).
+- [x] Test the client and hooks, including cancellation and logout cache behavior.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/web/src/lib/api-client.ts`, `apps/web/src/features/auth/api.ts`, `apps/web/src/features/auth/hooks.ts`, tests
