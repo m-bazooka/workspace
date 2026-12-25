@@ -232,7 +232,7 @@ Concurrency: tasks and projects carry a `version` integer. `PATCH` requires the 
 | PATCH | /users/me | session | profile |
 | POST | /users/me/password | session | change password |
 | GET / POST | /organizations | session | list mine / create. Create generates a unique slug from the name, inserts the organization and owner membership in one transaction, and returns `201` with `Location: /api/v1/organizations/:orgId`. |
-| GET / PATCH / DELETE | /organizations/:orgId | member / admin / owner | |
+| GET / PATCH / DELETE | /organizations/:orgId | member / owner | GET is available to any member. PATCH rename is owner-only; other members get `403`. A user outside the organization gets `404`. Rename updates the name and keeps the slug. DELETE is later. |
 | GET | /organizations/:orgId/members | member | |
 | PATCH / DELETE | /organizations/:orgId/members/:userId | admin | last-owner rule |
 | GET / POST | /organizations/:orgId/invitations | admin | |

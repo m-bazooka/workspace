@@ -65,9 +65,10 @@ async function registerUser(email: string, displayName: string): Promise<string>
   return cookieFrom(response.headers["set-cookie"]);
 }
 
+afterAll(() => database.end());
+
 describe("organization create and list", () => {
   beforeEach(truncateTestTables);
-  afterAll(() => database.end());
 
   it("returns 401 when create or list is unauthenticated", async () => {
     const created = await postOrganizations().send({ name: "Acme Studio" });
@@ -154,5 +155,136 @@ describe("organization create and list", () => {
 
     expect(response.status).toBe(422);
     expect(problemDetailsSchema.parse(response.body).status).toBe(422);
+  });
+});
+
+function getOrganization(orgId: string, cookie?: string) {
+  const pending = request(app).get(`/api/v1/organizations/${orgId}`);
+  return cookie === undefined ? pending : pending.set("Cookie", cookie);
+}
+
+function patchOrganization(orgId: string, cookie?: string) {
+  const pending = request(app)
+    .patch(`/api/v1/organizations/${orgId}`)
+    .set("Origin", appOrigin)
+    .set("X-Requested-With", "XMLHttpRequest");
+  return cookie === undefined ? pending : pending.set("Cookie", cookie);
+}
+
+async function currentUserId(cookie: string): Promise<string> {
+  const response = await request(app).get("/api/v1/auth/me").set("Cookie", cookie);
+  expect(response.status).toBe(200);
+  return currentUserSchema.parse(response.body).id;
+}
+
+describe("organization read and rename", () => {
+  beforeEach(truncateTestTables);
+
+  it("lets a member read the organization and lets the owner rename it without changing the slug", async () => {
+    const ownerCookie = await registerUser("owner@example.com", "Owner");
+    const memberCookie = await registerUser("member@example.com", "Member");
+    const created = organizationSchema.parse(
+      (await postOrganizations(ownerCookie).send({ name: "Acme Studio" })).body,
+    );
+    await database.query(
+      `INSERT INTO organization_members (organization_id, user_id, role)
+       VALUES ($1, $2, 'member')`,
+      [created.id, await currentUserId(memberCookie)],
+    );
+
+    const ownerRead = await getOrganization(created.id, ownerCookie);
+    expect(ownerRead.status).toBe(200);
+    expect(ownerRead.headers["cache-control"]).toBe("no-store");
+    expect(organizationSchema.parse(ownerRead.body)).toEqual(created);
+
+    const memberRead = await getOrganization(created.id, memberCookie);
+    expect(memberRead.status).toBe(200);
+    expect(organizationSchema.parse(memberRead.body)).toMatchObject({
+      id: created.id,
+      name: "Acme Studio",
+      role: "member",
+    });
+
+    const renamed = await patchOrganization(created.id, ownerCookie).send({
+      name: "  Northwind Studio  ",
+    });
+    expect(renamed.status).toBe(200);
+    const organization = organizationSchema.parse(renamed.body);
+    expect(organization).toMatchObject({
+      id: created.id,
+      name: "Northwind Studio",
+      slug: "acme-studio",
+      role: "owner",
+    });
+
+    const me = await request(app).get("/api/v1/auth/me").set("Cookie", ownerCookie);
+    expect(currentUserSchema.parse(me.body).memberships).toEqual([
+      {
+        organizationId: created.id,
+        name: "Northwind Studio",
+        slug: "acme-studio",
+        role: "owner",
+      },
+    ]);
+  });
+
+  it("returns 403 when a non-owner member tries to rename", async () => {
+    const ownerCookie = await registerUser("owner@example.com", "Owner");
+    const memberCookie = await registerUser("member@example.com", "Member");
+    const adminCookie = await registerUser("admin@example.com", "Admin");
+    const created = organizationSchema.parse(
+      (await postOrganizations(ownerCookie).send({ name: "Acme Studio" })).body,
+    );
+    await database.query(
+      `INSERT INTO organization_members (organization_id, user_id, role)
+       VALUES ($1, $2, 'member'), ($1, $3, 'admin')`,
+      [created.id, await currentUserId(memberCookie), await currentUserId(adminCookie)],
+    );
+
+    for (const cookie of [memberCookie, adminCookie]) {
+      const response = await patchOrganization(created.id, cookie).send({ name: "Hijacked" });
+      expect(response.status).toBe(403);
+      expect(problemDetailsSchema.parse(response.body)).toMatchObject({
+        type: "https://workspace.dev/problems/forbidden",
+        status: 403,
+      });
+    }
+
+    const unchanged = await getOrganization(created.id, ownerCookie);
+    expect(organizationSchema.parse(unchanged.body).name).toBe("Acme Studio");
+  });
+
+  it("returns 404, not 403, when a user from another organization reads or renames", async () => {
+    const ownerCookie = await registerUser("owner@example.com", "Owner");
+    const outsiderCookie = await registerUser("outsider@example.com", "Outsider");
+    const created = organizationSchema.parse(
+      (await postOrganizations(ownerCookie).send({ name: "Acme Studio" })).body,
+    );
+
+    const read = await getOrganization(created.id, outsiderCookie);
+    const rename = await patchOrganization(created.id, outsiderCookie).send({ name: "Hijacked" });
+
+    for (const response of [read, rename]) {
+      expect(response.status).toBe(404);
+      expect(problemDetailsSchema.parse(response.body)).toMatchObject({
+        type: "https://workspace.dev/problems/not-found",
+        status: 404,
+        detail: "Organization not found.",
+      });
+    }
+  });
+
+  it("returns 401 when read or rename is unauthenticated", async () => {
+    const ownerCookie = await registerUser("owner@example.com", "Owner");
+    const created = organizationSchema.parse(
+      (await postOrganizations(ownerCookie).send({ name: "Acme Studio" })).body,
+    );
+
+    const read = await getOrganization(created.id);
+    const rename = await patchOrganization(created.id).send({ name: "Hijacked" });
+
+    for (const response of [read, rename]) {
+      expect(response.status).toBe(401);
+    }
   });
 });
