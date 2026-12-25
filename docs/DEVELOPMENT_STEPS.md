@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.12 at the review stop on `phase-1/auth-screens`. Steps 1.1–1.11 are on `main`.
+**Status:** In progress. Step 1.13 at the review stop on `phase-1/phase-review`. Steps 1.1–1.12 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -271,7 +271,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 **Why now:** every later feature needs to know who is calling. Organizations (Phase 2) need `req.user` to choose an owner.
 
-**Out of scope for Phase 1:** organizations and memberships (Phase 2; `/auth/me` returns the user only until then), password reset, profile editing, and change password (Phase 9), full authentication rate limiting beyond the login-only baseline (Phase 10 per [ARCHITECTURE.md section 13](ARCHITECTURE.md#13-development-phases)), "log out everywhere", and the OpenAPI document (ADR-0006; not yet assigned to a phase, decide at this review).
+**Out of scope for Phase 1:** organizations and memberships (Phase 2; `/auth/me` returns the user only until then), password reset, profile editing, and change password (Phase 9), full authentication rate limiting beyond the login-only baseline (Phase 10 per [ARCHITECTURE.md section 13](ARCHITECTURE.md#13-development-phases)), "log out everywhere", and the OpenAPI document (ADR-0006). Step 1.13 assigns OpenAPI to Phase 10, when more endpoints exist and hardening is already scheduled.
 
 **Models:** assigned by Alex when this plan is approved. The Phase 0 model table does not cover Phase 1.
 
@@ -284,7 +284,7 @@ Objective: Integration tests run against a migrated `workspace_test`, locally an
 - [x] Add a small test helper that truncates tables between test files ([TESTING_STRATEGY.md section 3](TESTING_STRATEGY.md#3-test-database-approach)). API test files run one at a time, because they share `workspace_test`.
 - [x] Verify: the script creates `pgmigrations` in `workspace_test`. Local format, lint, typecheck, and 29 tests passed. CI is checked on the pull request.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. The work is on `main`.
 
 Files: root `package.json` (script), `.github/workflows/ci.yml`, `apps/api/src/test/` (helper), `README.md` (new script)
 
@@ -300,7 +300,7 @@ Objective: The first business tables, exactly as designed in [DATABASE_DESIGN.md
 - [x] Integration tests: duplicate email in another case is rejected by the database; a session cannot reference a user that does not exist; `display_name` outside 1–100 characters is rejected
 - [x] Verify: `db:migrate`, `db:migrate:down`, `db:migrate` again on local Postgres; inspect with `psql`. `users` and `sessions` appeared, disappeared, and appeared again.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. The work is on `main`.
 
 Files: `apps/api/migrations/<timestamp>_create-users-and-sessions.sql`, an integration test under `apps/api/src/`
 
@@ -449,7 +449,7 @@ Objective: The screens a user sees.
 - [x] Component tests cover validation, submission, server errors, signed-out redirects, session retries, and logout.
 - [x] Verified in Edge against the local API and database: registration, reload with session intact, logout, login, wrong password, duplicate email, and keyboard-only registration and logout.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop — merged in [PR #22](https://github.com/m-bazooka/workspace/pull/22).
 
 Files: `apps/web/package.json`, `apps/web/src/app/router.tsx`, `apps/web/src/features/auth/*`, `apps/web/src/components/ui/*` (generated), tests
 
@@ -459,26 +459,139 @@ Concepts: client validation as feedback, server validation as the rule; protecte
 
 Objective: Close Phase 1 with accurate documentation.
 
-- [ ] Update `README.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, and `TESTING_STRATEGY.md` where the implementation differs from the plan
-- [ ] Tick Phase 1 boxes only with evidence
-- [ ] End-of-phase report and learning checkpoint
-- [ ] Plan Phase 2 steps in this file for review
+- [x] Update `README.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, and `TESTING_STRATEGY.md` where the implementation differs from the plan. OpenAPI stays unbuilt and is assigned to Phase 10.
+- [x] Tick Phase 1 boxes only with evidence (each definition-of-done box below records its evidence)
+- [x] End-of-phase report and learning checkpoint (in the Step 1.13 pull request description)
+- [x] Plan Phase 2 steps in this file for review
 - [ ] ⏸ Review stop
 
 Files: `README.md`, `docs/*.md`, `docs/DEVELOPMENT_STEPS.md`
 
+Note: the review found documentation drift, not missing Phase 1 behavior. `ARCHITECTURE.md` still described auth as a later plan, claimed `/api/docs` already existed, and listed a single `auth.repository.ts`. `DATABASE_DESIGN.md` still said no business tables existed. `TESTING_STRATEGY.md` named factory helpers that Phase 1 did not add. The development database held an existing local account, so the rollback check ran against `workspace_test` only.
+
 ### Phase 1 definition of done
 
-- [ ] In the browser: register, reload and stay logged in, log out, log in again; a wrong password and a duplicate email show clear errors
-- [ ] Every Authentication and CSRF scenario in [TESTING_STRATEGY.md section 4](TESTING_STRATEGY.md#4-required-scenarios-per-area) has a passing test; test full proxy-aware and per-email rate limiting in Phase 10
-- [ ] No API response contains a password hash or a session token in its body
-- [ ] Migrations apply to an empty database in CI and roll back locally
-- [ ] `format:check`, `lint`, `typecheck`, `test`, `build`, and the Docker build pass locally and in CI
-
-⏸ **Review:** work on Phase 1 starts only after Alex approves this plan.
+- [x] In the browser: register, reload and stay logged in, log out, log in again; a wrong password and a duplicate email show clear errors. Checked on 2026-12-25 in a fresh Edge context against http://localhost:5173/: signed-out `/account` went to `/login`; register opened `/account` with the display name; reload kept the session; logout returned to `/login`; a wrong password showed "Email or password is incorrect."; the correct password signed in again; a second registration with the same email showed "An account already uses this email." Step 1.12 also covered keyboard-only registration and logout.
+- [x] Every Authentication and CSRF scenario in [TESTING_STRATEGY.md section 4](TESTING_STRATEGY.md#4-required-scenarios-per-area) has a passing test; test full proxy-aware and per-email rate limiting in Phase 10. On 2026-12-25, `corepack npm test` passed 141 tests, including register success, duplicate email → 409, weak/missing fields → 422, identical 401s for unknown email and wrong password, logout revocation, idle and absolute expiry → 401, cookie flags, CSRF 403s, and the 21st login attempt → 429.
+- [x] No API response contains a password hash or a session token in its body. Register, login, and `/auth/me` parse `publicUserSchema` and return only `id`, `email`, `displayName`, and `createdAt`. Tests compare the JSON body to that public object. The session token is sent only in `Set-Cookie`.
+- [x] Migrations apply to an empty database in CI and roll back locally. CI on `02ac1d5` (`main` after [PR #22](https://github.com/m-bazooka/workspace/pull/22)) ran `db:migrate` and `db:migrate:test` from empty databases. Locally on 2026-12-25, `workspace_test` rolled back to only `pgmigrations`, then `db:migrate:test` recreated `users` and `sessions`. The development database was left unchanged.
+- [x] `format:check`, `lint`, `typecheck`, `test`, `build`, and the Docker build pass locally and in CI. Locally on 2026-12-25 at `02ac1d5`: all of those passed (141 tests). The web build warned that the main bundle is 526 kB minified. In CI: Quality gates and CodeQL passed on the push of `02ac1d5` to `main`.
 
 ---
 
-## Phases 2–12
+## Phase 2 — Organizations: create, list, switch, rename; app shell
+
+**Status:** Planned. Work starts only after this plan is approved.
+
+**Goal:** A signed-in user can create an organization and become its owner, see only the organizations they belong to, switch the active organization in the URL, and rename an organization they own. The app gains a shell with a sidebar and top bar.
+
+**Requirements covered:** ORG-1 (create organization and become owner), ORG-5 (a user only sees organizations they belong to). MVP organization scope also includes list, switch, and rename.
+
+**Why now:** every later tenant-scoped feature needs an organization, a membership, and `require-org-member`.
+
+**Out of scope for Phase 2:** invitations, role changes, and removing members (Phase 3); projects and tasks (Phases 4–5); password reset and profile editing (Phase 9); OpenAPI (Phase 10).
+
+**Models:** assigned when this plan is approved.
+
+### Step 2.1 — Migration: organizations and memberships
+
+Objective: The tenant tables from [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+- [ ] `organizations`: `uuid` primary key, `name`, unique `slug`, `created_by`, `created_at`
+- [ ] `organization_members`: composite primary key `(organization_id, user_id)`, `role` CHECK (`owner|admin|member`), `joined_at`
+- [ ] Integration tests: a membership cannot reference a missing user or organization; an invalid role is rejected
+- [ ] Verify: migrate up, down, and up again on `workspace_test`
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/migrations/<timestamp>_create-organizations-and-members.sql`, an integration test under `apps/api/src/`
+
+Concepts: composite primary keys, why the organization is the tenant boundary.
+
+### Step 2.2 — Organization contracts
+
+Objective: Shared Zod schemas for create, list, read, and rename.
+
+- [ ] Request and response schemas in `packages/contracts`, including the membership role
+- [ ] Extend the current-user response so `/auth/me` can return memberships
+- [ ] Unit tests for valid and invalid payloads
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `packages/contracts/src/organizations.ts`, current-user schema updates, tests, `packages/contracts/src/index.ts`
+
+Concepts: one schema for API validation and web forms.
+
+### Step 2.3 — Create, list, and membership middleware
+
+Objective: A signed-in user can create an organization and list only their own.
+
+- [ ] `require-org-member`: `:orgId` plus `req.user` loads the membership or returns `404`
+- [ ] `POST /api/v1/organizations` inserts the organization and the owner membership in one transaction
+- [ ] `GET /api/v1/organizations` returns only organizations the caller belongs to
+- [ ] `GET /api/v1/auth/me` includes memberships
+- [ ] Integration tests: unauthenticated → 401; create makes the caller owner; another user does not see that organization
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/middleware/require-org-member.ts`, `apps/api/src/modules/organizations/*`, auth current-user response, tests
+
+Concepts: why a missing membership is `404`, create-organization as a transaction.
+
+### Step 2.4 — Read and rename an organization
+
+Objective: Members can read an organization; owners can rename it.
+
+- [ ] `GET /api/v1/organizations/:orgId` behind `require-org-member`
+- [ ] `PATCH /api/v1/organizations/:orgId` for owners; other members → 403
+- [ ] A user from another organization gets `404`, not `403`
+- [ ] Integration tests for read, rename, forbidden rename, and cross-tenant `404`
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/modules/organizations/*`, tests
+
+Concepts: authentication vs authorization, tenant isolation tests.
+
+### Step 2.5 — App shell and organization screens
+
+Objective: The signed-in UI can create, list, switch, and rename organizations.
+
+- [ ] App shell: sidebar, top bar, organization switcher
+- [ ] `/orgs/new` and `/orgs/:orgId` using the shared schemas
+- [ ] Signed-out visitors still go to `/login`
+- [ ] Component tests for create, switch, rename, and empty/error states
+- [ ] Verify in the browser: create an organization, reload, switch, rename
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/web/src/app/*`, `apps/web/src/features/organizations/*`, router, tests
+
+Concepts: organization ID in the URL, server state in TanStack Query.
+
+### Step 2.6 — Phase review and documentation sync
+
+Objective: Close Phase 2 with accurate documentation.
+
+- [ ] Update `README.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, and `TESTING_STRATEGY.md` where the implementation differs from the plan
+- [ ] Tick Phase 2 boxes only with evidence
+- [ ] End-of-phase report and learning checkpoint
+- [ ] Plan Phase 3 steps in this file for review
+- [ ] ⏸ Review stop
+
+Files: `README.md`, `docs/*.md`, `docs/DEVELOPMENT_STEPS.md`
+
+### Phase 2 definition of done
+
+- [ ] In the browser: create an organization, see it after reload, switch to it, rename it as owner
+- [ ] Every tenant-isolation scenario for the Phase 2 endpoints has a passing test: a user of org B requesting org A's organization → 404
+- [ ] Creating an organization always creates the owner membership in the same transaction
+- [ ] `format:check`, `lint`, `typecheck`, `test`, `build`, and the Docker build pass locally and in CI
+
+⏸ **Review:** work on Phase 2 starts only after this plan is approved.
+
+---
+
+## Phases 3–12
 
 Planned here before each phase starts, following the same format.

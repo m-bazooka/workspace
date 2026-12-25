@@ -1,6 +1,6 @@
 # WorkSpace — Database Design
 
-Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11: no business tables exist yet, and section 9 notes where the migration tooling differs. This is the design we review before writing migrations. Each table is created by the vertical slice that first needs it, not all at once.
+Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11 and the Phase 1 implementation in Step 1.13: `users` and `sessions` exist as designed. Later tables are still the plan. Each table is created by the vertical slice that first needs it, not all at once.
 
 ## 1. Principles
 
@@ -247,7 +247,7 @@ Default isolation level `READ COMMITTED` plus explicit row locks where needed. W
 
 ## 9. Migration strategy
 
-- Tool: node-pg-migrate, migrations written as plain `.sql` files so we learn and review real SQL. `npm run db:migrate:create -- <name>` creates a file in `apps/api/migrations/` with `-- Up Migration` and `-- Down Migration` sections. node-pg-migrate records applied migrations in the `pgmigrations` table. In Phase 0 that table is the only one in the database.
+- Tool: node-pg-migrate, migrations written as plain `.sql` files so we learn and review real SQL. `npm run db:migrate:create -- <name>` creates a file in `apps/api/migrations/` with `-- Up Migration` and `-- Down Migration` sections. node-pg-migrate records applied migrations in the `pgmigrations` table. Phase 1 added `users` and `sessions` in `1798110177373_create-users-and-sessions.sql`. `sessions.user_id` references `users (id)` with the default `RESTRICT` behavior.
 - Naming: timestamp prefix, one concern per migration (`create-users-and-sessions`).
 - Migrations are **never edited after merge**; fixes are new migrations.
 - Each migration has a `down` for local development; production rollback is a forward fix.

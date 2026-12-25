@@ -1,6 +1,6 @@
 # WorkSpace — Testing Strategy
 
-Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11.
+Status: Draft v1 (kickoff). Checked against the Phase 0 implementation in Step 0.11 and the Phase 1 implementation in Step 1.13.
 
 Tests are written in the same vertical slice as the feature. A slice is not done until its tests run in CI.
 
@@ -27,7 +27,7 @@ We do mock: the email sender (assert "a reset email was sent to X"), the clock w
 
 - A separate database `workspace_test` in the same Docker Postgres. Locally, `docker/postgres/init.sql` creates it when the volume is first created. In CI, the workflow creates it with `psql`, because a GitHub Actions service container does not run init scripts.
 - Migrations run once before the test suite. `npm run db:migrate` migrates `DATABASE_URL` (the `workspace` database). `npm run db:migrate:test` migrates `TEST_DATABASE_URL` (`workspace_test`) with the same files in `apps/api/migrations`. CI runs both before `npm test`.
-- Each test file starts from a clean state (truncate tables) and creates only the data it needs through small factory helpers (`createUser()`, `createOrgWithOwner()`). API test files run one at a time, because they share `workspace_test`.
+- Each test file starts from a clean state (truncate tables) and creates only the data it needs. Phase 1 tests insert fixture rows directly. Named factories such as `createUser()` and `createOrgWithOwner()` can wait until organizations exist. API test files run one at a time, because they share `workspace_test`.
 - Tests do not depend on each other or on execution order.
 
 Alternative considered: Testcontainers (a fresh Postgres container per test run). Cleaner isolation, but slower and more moving parts on Windows. Revisit if shared-database tests become flaky.
@@ -48,7 +48,7 @@ Happy paths alone are not enough. Each slice includes the relevant rows below.
 | Concurrent updates | Two PATCHes with the same `version`: first succeeds, second → 409; two simultaneous invitation acceptances → exactly one membership |
 | Transactions / DB failure | Force the activity insert to fail → task change is rolled back; database unavailable → `/health/ready` returns 503 with the health JSON body (`status: "error"`, `checks.database: "down"`, not `problem+json`) while `/health/live` stays 200; database unavailable on a business endpoint → 500 Problem Details without leaking internals |
 | Pagination / filtering | Page boundaries, total count, stable ordering with ties, combined filters, search escaping of `%` and `_` |
-| Rate limiting | N+1th login attempt → 429 |
+| Rate limiting | The 21st login attempt in a minute from the same connection IP → 429. Proxy-aware and per-email limits are tested in Phase 10. |
 
 ## 5. End-to-end journeys (Playwright)
 
@@ -70,5 +70,5 @@ Coverage is reported, not used as a target. A coverage percentage says which lin
 |-------|------|
 | Developer machine | Watch mode for the package being changed |
 | Pull request CI | Format check, lint, type check, then one `npm test` (Vitest projects for `contracts`, `api`, `web`) that runs unit, component, database and API integration tests together against a Postgres service container |
-| Main branch / pre-deploy | Above + Playwright journeys |
+| Main branch / pre-deploy | Above. Playwright journeys start in Phase 10; Phase 1 verified the auth screens in a real browser by hand. |
 | After staging deploy | Smoke tests: health check, log in as seeded user, list projects |
