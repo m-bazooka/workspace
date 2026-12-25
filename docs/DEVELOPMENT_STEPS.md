@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.13 at the review stop on `phase-1/phase-review`. Steps 1.1–1.12 are on `main`.
+**Status:** Done. [PR #23](https://github.com/m-bazooka/workspace/pull/23) was merged to `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -463,7 +463,7 @@ Objective: Close Phase 1 with accurate documentation.
 - [x] Tick Phase 1 boxes only with evidence (each definition-of-done box below records its evidence)
 - [x] End-of-phase report and learning checkpoint (in the Step 1.13 pull request description)
 - [x] Plan Phase 2 steps in this file for review
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop — merged in [PR #23](https://github.com/m-bazooka/workspace/pull/23).
 
 Files: `README.md`, `docs/*.md`, `docs/DEVELOPMENT_STEPS.md`
 
@@ -481,7 +481,7 @@ Note: the review found documentation drift, not missing Phase 1 behavior. `ARCHI
 
 ## Phase 2 — Organizations: create, list, switch, rename; app shell
 
-**Status:** Planned. Work starts only after this plan is approved.
+**Status:** In progress. Step 2.1 on `phase-2/org-tables`. Phase 1 is on `main`.
 
 **Goal:** A signed-in user can create an organization and become its owner, see only the organizations they belong to, switch the active organization in the URL, and rename an organization they own. The app gains a shell with a sidebar and top bar.
 
@@ -497,11 +497,11 @@ Note: the review found documentation drift, not missing Phase 1 behavior. `ARCHI
 
 Objective: The tenant tables from [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
 
-- [ ] `organizations`: `uuid` primary key, `name`, unique `slug`, `created_by`, `created_at`
-- [ ] `organization_members`: composite primary key `(organization_id, user_id)`, `role` CHECK (`owner|admin|member`), `joined_at`
-- [ ] Integration tests: a membership cannot reference a missing user or organization; an invalid role is rejected
-- [ ] Verify: migrate up, down, and up again on `workspace_test`
-- [ ] Commit
+- [x] `organizations`: `uuid` primary key, `name`, unique `slug`, `created_by`, `created_at`
+- [x] `organization_members`: composite primary key `(organization_id, user_id)`, `role` CHECK (`owner|admin|member`), `joined_at`. Deleting an organization cascades to memberships. Deleting a user is restricted while memberships or created organizations remain. Index on `user_id` for "which orgs am I in?"
+- [x] Integration tests: a membership cannot reference a missing user or organization; an invalid role is rejected
+- [x] Verify: migrate up, down, and up again on `workspace_test`. The new tables appeared, disappeared, and appeared again. 145 tests passed.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/api/migrations/<timestamp>_create-organizations-and-members.sql`, an integration test under `apps/api/src/`
