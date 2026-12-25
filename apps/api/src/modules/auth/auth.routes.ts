@@ -4,9 +4,15 @@ import { rateLimit } from "express-rate-limit";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Env } from "../../config/env.js";
+import { authenticate } from "../../middleware/authenticate.js";
 import { validate } from "../../middleware/validate.js";
 import { AppError } from "../../shared/errors.js";
-import { loginController, logoutController, registerController } from "./auth.controller.js";
+import {
+  currentUserController,
+  loginController,
+  logoutController,
+  registerController,
+} from "./auth.controller.js";
 
 const registerInput = z.object({ body: registerRequestSchema });
 const loginInput = z.object({ body: loginRequestSchema });
@@ -38,5 +44,14 @@ export function createAuthRouter(database: Pool, environment: Env["NODE_ENV"]): 
     loginController(database, environment),
   );
   router.post("/logout", logoutController(database, environment));
+  router.get(
+    "/me",
+    (_req, res, next) => {
+      res.setHeader("Cache-Control", "no-store");
+      next();
+    },
+    authenticate(database),
+    currentUserController,
+  );
   return router;
 }

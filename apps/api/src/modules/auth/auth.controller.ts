@@ -2,6 +2,7 @@ import { publicUserSchema, type LoginRequest, type RegisterRequest } from "@work
 import type { Request, RequestHandler } from "express";
 import type { Pool } from "pg";
 import type { Env } from "../../config/env.js";
+import { UnauthorizedError } from "../../shared/errors.js";
 import { login, logout, register } from "./auth.service.js";
 import { clearSessionCookie, readSessionToken, setSessionCookie } from "./session.js";
 
@@ -52,3 +53,10 @@ export function logoutController(database: Pool, environment: Env["NODE_ENV"]): 
     res.status(204).end();
   };
 }
+
+export const currentUserController: RequestHandler = (req, res) => {
+  if (!req.user) {
+    throw new UnauthorizedError();
+  }
+  res.status(200).json(publicUserSchema.parse(req.user));
+};
