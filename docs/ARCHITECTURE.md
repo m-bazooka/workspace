@@ -222,7 +222,7 @@ Concurrency: tasks and projects carry a `version` integer. `PATCH` requires the 
 | Method | Path | Auth | Notes |
 |--------|------|------|-------|
 | POST | /auth/register | public | creates user + session |
-| POST | /auth/login | public | returns the public user and issues a fresh session; rate limiting is planned for Phase 10 |
+| POST | /auth/login | public | returns the public user and issues a fresh session; `429` after 20 attempts per minute per IP |
 | POST | /auth/logout | session cookie if present | revokes the presented session and clears the cookie; repeat requests return `204` |
 | GET | /auth/me | session | current user + memberships |
 | POST | /auth/password-reset/request | public | always 202 |
@@ -303,6 +303,8 @@ Postgres Row-Level Security is a post-MVP evaluation.
 | Unauthorized file access (post-MVP attachments) | Private S3 bucket, short-lived presigned URLs issued only after an authorization check, random object keys |
 
 Rate-limit caveat: `express-rate-limit`'s default memory store is per process. With 2+ containers, limits are per container. Acceptable for MVP; post-MVP options are a Postgres-backed store or AWS WAF rate rules.
+
+The login-only baseline uses Express's default connection IP and does not trust forwarded IP headers. Behind a proxy, callers can share that proxy's bucket until the trusted proxy chain is configured. Phase 10 covers that configuration, per-email limits, and the other credential routes.
 
 ## 8. Testing
 

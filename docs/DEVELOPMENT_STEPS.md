@@ -271,7 +271,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 **Why now:** every later feature needs to know who is calling. Organizations (Phase 2) need `req.user` to choose an owner.
 
-**Out of scope for Phase 1:** organizations and memberships (Phase 2; `/auth/me` returns the user only until then), password reset, profile editing, and change password (Phase 9), login rate limiting (AUTH-7, Phase 10 per [ARCHITECTURE.md section 13](ARCHITECTURE.md#13-development-phases)), "log out everywhere", and the OpenAPI document (ADR-0006; not yet assigned to a phase, decide at this review).
+**Out of scope for Phase 1:** organizations and memberships (Phase 2; `/auth/me` returns the user only until then), password reset, profile editing, and change password (Phase 9), full authentication rate limiting beyond the login-only baseline (Phase 10 per [ARCHITECTURE.md section 13](ARCHITECTURE.md#13-development-phases)), "log out everywhere", and the OpenAPI document (ADR-0006; not yet assigned to a phase, decide at this review).
 
 **Models:** assigned by Alex when this plan is approved. The Phase 0 model table does not cover Phase 1.
 
@@ -401,6 +401,7 @@ Objective: `POST /api/v1/auth/login` and `POST /api/v1/auth/logout`.
 
 - [x] Login: verify the password and issue a new token. If the browser presented a session, replace it in one transaction without revoking other sessions. Return `200` with public fields and a session cookie.
 - [x] Unknown email and wrong password return the same `401` problem (apart from the per-request ID). Both run one Argon2id verification.
+- [x] CodeQL flagged unthrottled login. Apply a login-only limit of 20 attempts per minute per connection IP before validation or hashing; return `429` Problem Details and `Retry-After`. Proxy-aware and per-email limits remain in Phase 10.
 - [x] Logout: delete the presented session, clear the cookie, and return `204`. Repeated requests also return `204`.
 - [x] PostgreSQL integration tests cover login, identical credential failures, rotation and rollback, logout revocation, retries, validation, and CSRF.
 - [x] Commit
@@ -469,7 +470,7 @@ Files: `README.md`, `docs/*.md`, `docs/DEVELOPMENT_STEPS.md`
 ### Phase 1 definition of done
 
 - [ ] In the browser: register, reload and stay logged in, log out, log in again; a wrong password and a duplicate email show clear errors
-- [ ] Every Authentication and CSRF scenario in [TESTING_STRATEGY.md section 4](TESTING_STRATEGY.md#4-required-scenarios-per-area) has a passing test, except login rate limiting (Phase 10)
+- [ ] Every Authentication and CSRF scenario in [TESTING_STRATEGY.md section 4](TESTING_STRATEGY.md#4-required-scenarios-per-area) has a passing test; test full proxy-aware and per-email rate limiting in Phase 10
 - [ ] No API response contains a password hash or a session token in its body
 - [ ] Migrations apply to an empty database in CI and roll back locally
 - [ ] `format:check`, `lint`, `typecheck`, `test`, `build`, and the Docker build pass locally and in CI

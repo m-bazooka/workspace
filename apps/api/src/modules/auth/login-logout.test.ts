@@ -221,4 +221,37 @@ describe("login and logout", () => {
     }
     expect((await protectedRead(cookie)).status).toBe(204);
   });
+
+  it("rate-limits login before password verification and includes a retry hint", async () => {
+    const isolatedApp = createApp({
+      logger: pino({ level: "silent" }),
+      appOrigin,
+      database,
+      environment: "test",
+    });
+    const send = (body: object) =>
+      request(isolatedApp)
+        .post("/api/v1/auth/login")
+        .set("Origin", appOrigin)
+        .set("X-Requested-With", "XMLHttpRequest")
+        .send(body);
+
+    const requests = await Promise.all(Array.from({ length: 20 }, () => send({ email })));
+    expect(requests.map(({ status }) => status)).toEqual(Array<number>(20).fill(422));
+
+    const verify = vi.spyOn(passwords, "verifyPassword");
+    try {
+      const response = await send({ email, password });
+
+      expect(response.status).toBe(429);
+      expect(response.headers["retry-after"]).toMatch(/^[1-9]\d*$/);
+      expect(response.headers["cache-control"]).toBe("no-store");
+      expect(problemDetailsSchema.parse(response.body).type).toBe(
+        "https://workspace.dev/problems/rate-limited",
+      );
+      expect(verify).not.toHaveBeenCalled();
+    } finally {
+      verify.mockRestore();
+    }
+  });
 });
