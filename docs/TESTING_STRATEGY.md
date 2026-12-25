@@ -21,7 +21,7 @@ The shape is a "testing trophy": most confidence comes from API and database int
 - **PostgreSQL**: integration tests run against a real database (Docker locally, a service container in CI). Mocking `pg` would hide SQL errors, constraint behavior, and transaction bugs.
 - **Our own modules**: API tests go through routes → controllers → services → repositories.
 
-We do mock: the email sender (assert "a reset email was sent to X"), the clock where time matters, and the network in component tests (mock API responses at the `fetch` level with MSW, or a hand-written fake fetch; decided in Phase 1).
+We do mock: the email sender (assert "a reset email was sent to X"), the clock where time matters, and the network in web tests. Phase 1 uses a stubbed `fetch` so tests run the real API client, schema parsing, and React Query hooks without a new dependency. Revisit MSW if tests start duplicating substantial request routing or fixtures.
 
 ## 3. Test database approach
 
