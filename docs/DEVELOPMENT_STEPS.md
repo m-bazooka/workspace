@@ -481,7 +481,7 @@ Note: the review found documentation drift, not missing Phase 1 behavior. `ARCHI
 
 ## Phase 2 — Organizations: create, list, switch, rename; app shell
 
-**Status:** In progress. Step 2.5 on `phase-2/org-screens`. Steps 2.1–2.4 are on `main`.
+**Status:** In progress. Step 2.6 on `phase-2/phase-review`. Steps 2.1–2.5 are on `main`.
 
 **Goal:** A signed-in user can create an organization and become its owner, see only the organizations they belong to, switch the active organization in the URL, and rename an organization they own. The app gains a shell with a sidebar and top bar.
 
@@ -563,7 +563,7 @@ Objective: The signed-in UI can create, list, switch, and rename organizations.
 - [x] Component tests for create, switch, rename, and empty/error states. 183 tests passed.
 - [x] Verify in the browser: create an organization, reload, switch, rename
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop — merged in [PR #28](https://github.com/m-bazooka/workspace/pull/28).
 
 Files: `apps/web/src/app/*`, `apps/web/src/features/organizations/*`, router, tests
 
@@ -573,25 +573,153 @@ Concepts: organization ID in the URL, server state in TanStack Query.
 
 Objective: Close Phase 2 with accurate documentation.
 
-- [ ] Update `README.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, and `TESTING_STRATEGY.md` where the implementation differs from the plan
-- [ ] Tick Phase 2 boxes only with evidence
-- [ ] End-of-phase report and learning checkpoint
-- [ ] Plan Phase 3 steps in this file for review
+- [x] Update `README.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, and `TESTING_STRATEGY.md` where the implementation differs from the plan
+- [x] Tick Phase 2 boxes only with evidence
+- [x] End-of-phase report and learning checkpoint (in the Step 2.6 pull request description)
+- [x] Plan Phase 3 steps in this file for review
 - [ ] ⏸ Review stop
 
 Files: `README.md`, `docs/*.md`, `docs/DEVELOPMENT_STEPS.md`
 
+Note: the review found documentation drift, not missing Phase 2 behavior. `README.md` still stopped at Phase 1. `ARCHITECTURE.md` still described the app shell as later work, put the organization switcher in the sidebar, and said the sidebar collapses to a sheet. The built shell puts the switcher in the top bar and stacks on small screens. `DATABASE_DESIGN.md` said every table has `updated_at`; the Phase 2 tables do not. `TESTING_STRATEGY.md` still said named factories could wait until organizations exist; Phase 2 did not add them. A leftover local `packages/contracts/dist` from an earlier contracts compile made `npm run build -w @workspace/web` resolve stale JavaScript. Compiling contracts first fixed that local build. CI starts from a clean checkout without `dist/`.
+
 ### Phase 2 definition of done
 
-- [ ] In the browser: create an organization, see it after reload, switch to it, rename it as owner
-- [ ] Every tenant-isolation scenario for the Phase 2 endpoints has a passing test: a user of org B requesting org A's organization → 404
-- [ ] Creating an organization always creates the owner membership in the same transaction
-- [ ] `format:check`, `lint`, `typecheck`, `test`, `build`, and the Docker build pass locally and in CI
-
-⏸ **Review:** work on Phase 2 starts only after this plan is approved.
+- [x] In the browser: create an organization, see it after reload, switch to it, rename it as owner. Checked on 2026-12-25 against http://localhost:5173/ with a throwaway account. Created Acme Studio, reloaded, created Northwind Studio, switched back to Acme, and renamed it to “Acme Renamed”; the slug stayed the same. Signed-out `/orgs/new` went to `/login`. A 390×844 viewport showed the stacked shell after the layout fix. The existing local account was logged out of the Cursor browser tab only; no data was destroyed.
+- [x] Every tenant-isolation scenario for the Phase 2 endpoints has a passing test: a user of org B requesting org A's organization → 404. `organizations.test.ts` covers list (another user does not see the organization) and GET/PATCH of another organization's id (404, not 403). On 2026-12-25, `corepack npm test` passed 183 tests.
+- [x] Creating an organization always creates the owner membership in the same transaction. Step 2.3 inserts both rows in `withTransaction`. The create test reads `organization_members` and asserts the caller is owner. A slug collision retries in a new transaction; the organization and owner membership still commit together.
+- [x] `format:check`, `lint`, `typecheck`, `test`, `build`, and the Docker build pass locally and in CI. Locally on 2026-12-25 at `d34c1d6`: format, lint, typecheck, test (183), root `build`, web production build after compiling contracts, and `docker build -f apps/api/Dockerfile` passed. The web build warned that the main bundle is 535 kB minified. In CI: Quality gates, Dependency review, and CodeQL passed on [PR #28](https://github.com/m-bazooka/workspace/pull/28). Merge commit `d34c1d6`.
 
 ---
 
-## Phases 3–12
+## Phase 3 — Members and invitations; role management
+
+**Status:** Planned. Work starts only after this plan is approved.
+
+**Goal:** An owner or admin can invite an email address with a role, the invited user can preview and accept the invitation, and owners or admins can list members, change roles, and remove members. The organization always keeps at least one owner.
+
+**Requirements covered:** ORG-2 (invite an email with a role; the invitation expires after 7 days), ORG-3 (accepting makes the user a member with the invited role), ORG-4 (change roles and remove members, subject to the last-owner rule).
+
+**Why now:** Phase 2 created the tenant and the owner membership. Later project membership needs more than one person in the organization.
+
+**Out of scope for Phase 3:** projects and tasks (Phases 4–5); password reset and profile editing (Phase 9); OpenAPI (Phase 10); deleting an organization; a member leaving on their own; transferring ownership as a separate action. Granting the owner role stays owner-only, matching the permission matrix. Admins can invite, change roles, and remove members, except they cannot change an owner's role.
+
+**Email:** there is no mailer yet. Create invitation stores a hashed token and returns the accept path so the inviter can share the link. Sending through Mailpit waits until a mailer exists, unless this review asks to add a small local sender now.
+
+**Models:** assigned when this plan is approved.
+
+### Step 3.1 — Migration: invitations
+
+Objective: The invitation table from [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+
+- [ ] `organization_invitations`: `uuid` primary key, `organization_id`, `email`, `role` CHECK (`admin|member`), unique `token_hash`, `invited_by`, `expires_at`, `accepted_at`, `revoked_at`
+- [ ] Partial unique index: one open invitation per email per organization (`accepted_at` and `revoked_at` are null)
+- [ ] Integration tests: an invitation cannot reference a missing organization or user; a second open invitation for the same email is rejected; an owner role is rejected
+- [ ] Verify: migrate up, down, and up again on `workspace_test`
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/migrations/<timestamp>_create-organization-invitations.sql`, an integration test under `apps/api/src/`
+
+Concepts: hashing the invitation token, why a partial unique index allows a later re-invite.
+
+### Step 3.2 — Invitation and member contracts
+
+Objective: Shared Zod schemas for invitations and member changes.
+
+- [ ] Request and response schemas for create invitation, list invitations, preview, accept, list members, and change role
+- [ ] Invite role is `admin` or `member`. Member role changes follow the permission matrix.
+- [ ] Unit tests for valid and invalid payloads
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `packages/contracts/src/` invitation and member schemas, tests, `packages/contracts/src/index.ts`
+
+Concepts: one schema for API validation and web forms.
+
+### Step 3.3 — Create, list, and revoke invitations
+
+Objective: An owner or admin can invite, list open invitations, and revoke one.
+
+- [ ] `GET` and `POST /api/v1/organizations/:orgId/invitations` for owner or admin; a member gets `403`; a user outside the organization gets `404`
+- [ ] Store only the token hash. The create response includes the accept path. Expiry is 7 days.
+- [ ] `DELETE /api/v1/organizations/:orgId/invitations/:invitationId` revokes an open invitation
+- [ ] Integration tests: unauthenticated → 401; member → 403; outsider → 404; duplicate open invite → 409
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/api/src/modules/` invitation routes, controller, service, repository, tests
+
+Concepts: why the raw token is shown once, authorization vs tenant isolation.
+
+### Step 3.4 — Preview and accept an invitation
+
+Objective: An invited user can see the organization name and role, then accept.
+
+- [ ] `GET /api/v1/invitations/:token` is public and returns the organization name and invited role, or `404` when the token is missing, expired, revoked, or already accepted
+- [ ] `POST /api/v1/invitations/:token/accept` requires a session. The signed-in email must match the invitation. Accept locks the invitation row, inserts the membership, and marks the invitation accepted in one transaction.
+- [ ] Integration tests: accept success; wrong email → 403; expired or revoked → 404; two simultaneous accepts create exactly one membership
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: invitation preview and accept handlers, tests
+
+Concepts: `SELECT ... FOR UPDATE`, why accept is a transaction.
+
+### Step 3.5 — List members, change roles, and remove members
+
+Objective: Members can see who belongs to the organization. Owners and admins can change roles and remove members without removing the last owner.
+
+- [ ] `GET /api/v1/organizations/:orgId/members` for any member
+- [ ] `PATCH` and `DELETE /api/v1/organizations/:orgId/members/:userId` for owner or admin, following the permission matrix
+- [ ] Last-owner rule: lock the organization's owner rows and refuse if this is the last owner
+- [ ] Integration tests: member cannot change roles; admin cannot change an owner; last owner cannot be demoted or removed; outsider → 404
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: member routes, controller, service, repository, tests
+
+Concepts: row locks for the last-owner rule, permission matrix vs membership.
+
+### Step 3.6 — Members screens and accept invitation
+
+Objective: The signed-in UI can invite, share the accept link, manage members, and accept an invitation.
+
+- [ ] `/orgs/:orgId/members` behind the app shell: member list, invite form for owner or admin, role change, remove, revoke invitation
+- [ ] `/invitations/:token` preview and accept. A signed-out visitor is sent to `/login` and can return to the invitation.
+- [ ] Component tests for invite, accept, forbidden actions, last-owner error, and empty/error states
+- [ ] Verify in the browser: invite, accept as a second user, change a role, remove a member
+- [ ] Commit
+- [ ] ⏸ Review stop
+
+Files: `apps/web/src/features/organizations/members/*`, invitation page, router, tests
+
+Concepts: invitation token in the URL, permission-dependent UI.
+
+### Step 3.7 — Phase review and documentation sync
+
+Objective: Close Phase 3 with accurate documentation.
+
+- [ ] Update `README.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, and `TESTING_STRATEGY.md` where the implementation differs from the plan
+- [ ] Tick Phase 3 boxes only with evidence
+- [ ] End-of-phase report and learning checkpoint
+- [ ] Plan Phase 4 steps in this file for review
+- [ ] ⏸ Review stop
+
+Files: `README.md`, `docs/*.md`, `docs/DEVELOPMENT_STEPS.md`
+
+### Phase 3 definition of done
+
+- [ ] In the browser: invite a second user, accept, see both members, change a role, remove a member
+- [ ] Every tenant-isolation scenario for the Phase 3 endpoints has a passing test
+- [ ] Accepting an invitation inserts the membership and marks the invitation accepted in the same transaction
+- [ ] The last owner cannot be demoted or removed
+- [ ] `format:check`, `lint`, `typecheck`, `test`, `build`, and the Docker build pass locally and in CI
+
+⏸ **Review:** work on Phase 3 starts only after this plan is approved.
+
+---
+
+## Phases 4–12
 
 Planned here before each phase starts, following the same format.

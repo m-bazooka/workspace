@@ -4,7 +4,7 @@ A multi-tenant project management SaaS: organizations, members, projects, tasks,
 
 ## Status
 
-Phase 0 (foundation) is built: npm workspaces, strict TypeScript, ESLint and Prettier, Vitest, PostgreSQL and Mailpit in Docker Compose, an Express API with health checks, a web status page, an API Docker image, and CI on every pull request. Phase 1 is built: register, log in, stay logged in across reloads, see the current user, and log out. Sessions live on the server; the browser holds an `HttpOnly` cookie. See [Development steps](docs/DEVELOPMENT_STEPS.md) and [Development phases](docs/ARCHITECTURE.md#13-development-phases).
+Phase 0 (foundation) is built: npm workspaces, strict TypeScript, ESLint and Prettier, Vitest, PostgreSQL and Mailpit in Docker Compose, an Express API with health checks, a web status page, an API Docker image, and CI on every pull request. Phase 1 is built: register, log in, stay logged in across reloads, see the current user, and log out. Sessions live on the server; the browser holds an `HttpOnly` cookie. Phase 2 is built: a signed-in user can create an organization and become its owner, see only the organizations they belong to, switch the active organization in the URL, and rename an organization they own. See [Development steps](docs/DEVELOPMENT_STEPS.md) and [Development phases](docs/ARCHITECTURE.md#13-development-phases).
 
 ## Documentation
 
@@ -58,7 +58,7 @@ corepack npm run dev -w @workspace/api   # Express API on http://127.0.0.1:3001 
 corepack npm run dev -w @workspace/web   # Vite dev server on http://localhost:5173
 ```
 
-Open http://localhost:5173/. On Windows, Vite may listen only on `localhost` (IPv6 `::1`), so `http://127.0.0.1:5173/` can fail to connect. The status page calls `/health/ready` on the Vite origin. Register at `/register`, log in at `/login`, and open `/account` after signing in. Vite proxies `/health` and `/api` to the API at `http://127.0.0.1:3001`, so the browser only talks to one origin and the API has no CORS middleware.
+Open http://localhost:5173/. On Windows, Vite may listen only on `localhost` (IPv6 `::1`), so `http://127.0.0.1:5173/` can fail to connect. The status page calls `/health/ready` on the Vite origin. Register at `/register`, log in at `/login`, and open `/account` after signing in. From there, create an organization at `/orgs/new`. The organization page is `/orgs/:orgId`. The organization switcher is in the top bar. Vite proxies `/health` and `/api` to the API at `http://127.0.0.1:3001`, so the browser only talks to one origin and the API has no CORS middleware.
 
 For writes to `/api/v1`, the API checks that the browser's `Origin` matches `APP_ORIGIN` and that the request includes `X-Requested-With: XMLHttpRequest`. `APP_ORIGIN` defaults to `http://localhost:5173` in development. If you open Vite on a different host or port, set `APP_ORIGIN` in `.env` to that browser origin and restart the API.
 
