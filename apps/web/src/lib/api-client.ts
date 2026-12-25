@@ -44,7 +44,7 @@ async function request(path: string, init: RequestInit): Promise<unknown> {
     throw new ApiError("network", "Could not reach the API", { cause: error });
   }
 
-  if (init.method === "POST" && response.status === 204) {
+  if ((init.method === "POST" || init.method === "PATCH") && response.status === 204) {
     return undefined;
   }
 
@@ -76,10 +76,10 @@ export function apiGet(path: string, signal?: AbortSignal): Promise<unknown> {
   return request(path, { headers: { Accept: accept }, ...(signal ? { signal } : {}) });
 }
 
-export function apiPost(path: string, body?: unknown): Promise<unknown> {
+function apiWrite(method: "POST" | "PATCH", path: string, body?: unknown): Promise<unknown> {
   const headers = { Accept: accept, "X-Requested-With": "XMLHttpRequest" };
   return request(path, {
-    method: "POST",
+    method,
     ...(body === undefined
       ? { headers }
       : {
@@ -87,4 +87,12 @@ export function apiPost(path: string, body?: unknown): Promise<unknown> {
           body: JSON.stringify(body),
         }),
   });
+}
+
+export function apiPost(path: string, body?: unknown): Promise<unknown> {
+  return apiWrite("POST", path, body);
+}
+
+export function apiPatch(path: string, body: unknown): Promise<unknown> {
+  return apiWrite("PATCH", path, body);
 }

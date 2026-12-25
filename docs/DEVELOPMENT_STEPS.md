@@ -481,7 +481,7 @@ Note: the review found documentation drift, not missing Phase 1 behavior. `ARCHI
 
 ## Phase 2 — Organizations: create, list, switch, rename; app shell
 
-**Status:** In progress. Step 2.4 on `phase-2/org-read-rename`. Steps 2.1–2.3 are on `main`.
+**Status:** In progress. Step 2.5 on `phase-2/org-screens`. Steps 2.1–2.4 are on `main`.
 
 **Goal:** A signed-in user can create an organization and become its owner, see only the organizations they belong to, switch the active organization in the URL, and rename an organization they own. The app gains a shell with a sidebar and top bar.
 
@@ -547,7 +547,7 @@ Objective: Members can read an organization; owners can rename it.
 - [x] A user from another organization gets `404`, not `403`
 - [x] Integration tests for read, rename, forbidden rename, and cross-tenant `404`. 176 tests passed.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop — merged in [PR #27](https://github.com/m-bazooka/workspace/pull/27).
 
 Files: `apps/api/src/modules/organizations/*`, tests
 
@@ -557,12 +557,12 @@ Concepts: authentication vs authorization, tenant isolation tests.
 
 Objective: The signed-in UI can create, list, switch, and rename organizations.
 
-- [ ] App shell: sidebar, top bar, organization switcher
-- [ ] `/orgs/new` and `/orgs/:orgId` using the shared schemas
-- [ ] Signed-out visitors still go to `/login`
-- [ ] Component tests for create, switch, rename, and empty/error states
-- [ ] Verify in the browser: create an organization, reload, switch, rename
-- [ ] Commit
+- [x] App shell: sidebar, top bar, organization switcher
+- [x] `/orgs/new` and `/orgs/:orgId` using the shared schemas
+- [x] Signed-out visitors still go to `/login`
+- [x] Component tests for create, switch, rename, and empty/error states. 183 tests passed.
+- [x] Verify in the browser: create an organization, reload, switch, rename
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/web/src/app/*`, `apps/web/src/features/organizations/*`, router, tests
