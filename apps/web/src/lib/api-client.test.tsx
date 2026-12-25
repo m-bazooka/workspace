@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiGet, apiPost } from "./api-client";
+import { apiGet, apiPatch, apiPost } from "./api-client";
 
 const fetchMock = vi.fn<typeof fetch>();
 const validationProblem = {
@@ -43,6 +43,26 @@ describe("API client", () => {
       credentials: "same-origin",
       method: "POST",
       body: '{"email":"alex@example.com"}',
+      headers: {
+        Accept: "application/json, application/problem+json",
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+      },
+    });
+  });
+
+  it("sends a JSON PATCH with the CSRF marker", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ name: "Northwind Studio" }));
+
+    await expect(
+      apiPatch("/api/v1/organizations/org-1", { name: "Northwind Studio" }),
+    ).resolves.toEqual({
+      name: "Northwind Studio",
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/organizations/org-1", {
+      credentials: "same-origin",
+      method: "PATCH",
+      body: '{"name":"Northwind Studio"}',
       headers: {
         Accept: "application/json, application/problem+json",
         "Content-Type": "application/json",

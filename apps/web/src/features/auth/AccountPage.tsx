@@ -41,6 +41,9 @@ export function AccountPage() {
               <p>
                 Signed in as <span className="font-semibold">{currentUser.data?.displayName}</span>.
               </p>
+              <Link className="underline" to="/orgs/new">
+                Create an organization
+              </Link>
               {logout.isError && (
                 <p className="text-destructive" role="alert">
                   Could not log out. Try again.

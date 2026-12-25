@@ -37,6 +37,9 @@ export function StatusPage() {
         <Link className="underline" to="/account">
           Account
         </Link>
+        <Link className="underline" to="/orgs/new">
+          Organizations
+        </Link>
       </nav>
 
       <Card>

@@ -109,6 +109,8 @@ Responsibilities:
 
 Built in Phase 1: `/` (API status), `/register`, `/login`, and `/account`. `/account` is a protected page: a signed-out visitor is sent to `/login`. A failed session check stays on `/account` with a retry, because only a `401` from `GET /api/v1/auth/me` means signed out.
 
+Built in Phase 2: `/orgs/new` and `/orgs/:orgId` sit behind the same session check and an app shell with a sidebar, top bar, and organization switcher. The active organization is the `:orgId` in the URL.
+
 Later routes (organization in the URL so links are shareable and the active tenant is explicit):
 
 ```
