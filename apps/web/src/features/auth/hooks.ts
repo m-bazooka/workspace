@@ -1,8 +1,14 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { PublicUser } from "@workspace/contracts";
+import type { CurrentUser, PublicUser } from "@workspace/contracts";
 import { getCurrentUser, login, logout, register } from "./api";
 
 export const currentUserQueryKey = ["auth", "current-user"] as const;
+
+// Register and login still return the public user. Seed memberships as empty
+// so the current-user cache matches /auth/me; a later /me read fills them in.
+function currentUserFromAuth(user: PublicUser): CurrentUser {
+  return { ...user, memberships: [] };
+}
 
 const authMutationOptions = {
   // Serialize cookie changes from this QueryClient; the response and cache must agree.
@@ -11,7 +17,7 @@ const authMutationOptions = {
   gcTime: 0,
 };
 
-async function updateSession(client: QueryClient, user: PublicUser | null): Promise<void> {
+async function updateSession(client: QueryClient, user: CurrentUser | null): Promise<void> {
   // Do not let an old request repopulate the previous session's data.
   await client.cancelQueries();
   const identity = client.getQueryCache().find({ queryKey: currentUserQueryKey, exact: true });
@@ -33,7 +39,7 @@ export function useRegister() {
   return useMutation({
     ...authMutationOptions,
     mutationFn: register,
-    onSuccess: (user) => updateSession(client, user),
+    onSuccess: (user) => updateSession(client, currentUserFromAuth(user)),
   });
 }
 
@@ -42,7 +48,7 @@ export function useLogin() {
   return useMutation({
     ...authMutationOptions,
     mutationFn: login,
-    onSuccess: (user) => updateSession(client, user),
+    onSuccess: (user) => updateSession(client, currentUserFromAuth(user)),
   });
 }
 

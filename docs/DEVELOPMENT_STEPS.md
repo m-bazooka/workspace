@@ -481,7 +481,7 @@ Note: the review found documentation drift, not missing Phase 1 behavior. `ARCHI
 
 ## Phase 2 — Organizations: create, list, switch, rename; app shell
 
-**Status:** In progress. Step 2.2 on `phase-2/org-contracts`. Step 2.1 is on `main`.
+**Status:** In progress. Step 2.3 on `phase-2/org-create-list`. Steps 2.1 and 2.2 are on `main`.
 
 **Goal:** A signed-in user can create an organization and become its owner, see only the organizations they belong to, switch the active organization in the URL, and rename an organization they own. The app gains a shell with a sidebar and top bar.
 
@@ -516,7 +516,7 @@ Objective: Shared Zod schemas for create, list, read, and rename.
 - [x] Add `currentUserSchema`: the public user plus `memberships`. Register and login still use `publicUserSchema`. The API and web app switch `/auth/me` to the new schema in Step 2.3.
 - [x] Unit tests for valid and invalid payloads. 159 tests passed.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop — merged in [PR #25](https://github.com/m-bazooka/workspace/pull/25).
 
 Files: `packages/contracts/src/organizations.ts`, current-user schema updates, tests, `packages/contracts/src/index.ts`
 
@@ -526,12 +526,12 @@ Concepts: one schema for API validation and web forms.
 
 Objective: A signed-in user can create an organization and list only their own.
 
-- [ ] `require-org-member`: `:orgId` plus `req.user` loads the membership or returns `404`
-- [ ] `POST /api/v1/organizations` inserts the organization and the owner membership in one transaction
-- [ ] `GET /api/v1/organizations` returns only organizations the caller belongs to
-- [ ] `GET /api/v1/auth/me` includes memberships
-- [ ] Integration tests: unauthenticated → 401; create makes the caller owner; another user does not see that organization
-- [ ] Commit
+- [x] `require-org-member`: `:orgId` plus `req.user` loads the membership or returns `404`
+- [x] `POST /api/v1/organizations` inserts the organization and the owner membership in one transaction
+- [x] `GET /api/v1/organizations` returns only organizations the caller belongs to
+- [x] `GET /api/v1/auth/me` includes memberships
+- [x] Integration tests: unauthenticated → 401; create makes the caller owner; another user does not see that organization. 172 tests passed.
+- [x] Commit
 - [ ] ⏸ Review stop
 
 Files: `apps/api/src/middleware/require-org-member.ts`, `apps/api/src/modules/organizations/*`, auth current-user response, tests

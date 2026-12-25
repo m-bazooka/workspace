@@ -1,4 +1,4 @@
-import type { PublicUser } from "@workspace/contracts";
+import type { OrganizationMembership, PublicUser } from "@workspace/contracts";
 import "express";
 
 declare global {
@@ -6,6 +6,7 @@ declare global {
     interface Request {
       id: string;
       user?: PublicUser;
+      membership?: OrganizationMembership;
     }
   }
 }
