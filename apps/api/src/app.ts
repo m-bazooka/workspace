@@ -10,6 +10,7 @@ import { csrf } from "./middleware/csrf.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { createOrganizationsRouter } from "./modules/organizations/organizations.routes.js";
 import { NotFoundError } from "./shared/errors.js";
 
 const API_V1_PATH = "/api/v1";
@@ -55,6 +56,7 @@ export function createApp(options: {
       "/auth",
       createAuthRouter(options.database, options.environment ?? "production"),
     );
+    apiV1Router.use("/organizations", createOrganizationsRouter(options.database));
   }
   app.use(API_V1_PATH, apiV1Router);
 

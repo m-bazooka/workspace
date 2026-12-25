@@ -5,13 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/lib/query-client";
 import { currentUserQueryKey, useCurrentUser, useLogin, useLogout, useRegister } from "./hooks";
 
-const user = {
+const publicUser = {
   id: "3f1c0a6e-6b2a-4d1e-9c7a-2b8f0d4e5a61",
   email: "alex@example.com",
   displayName: "Alex",
   createdAt: "2026-12-25T13:00:00.000Z",
 };
-const credentials = { email: user.email, password: "fixture password" };
+const user = { ...publicUser, memberships: [] };
+const credentials = { email: publicUser.email, password: "fixture password" };
 const privateQueryKey = ["projects"] as const;
 const fetchMock = vi.fn<typeof fetch>();
 let client: QueryClient;
@@ -46,7 +47,7 @@ afterEach(() => {
 });
 
 describe("current user", () => {
-  it("loads the public user from the server with an abort signal", async () => {
+  it("loads the current user from the server with an abort signal", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ ...user, passwordHash: "unexpected" }));
     const { result } = renderHook(useCurrentUser, { wrapper });
 
@@ -80,11 +81,11 @@ describe("current user", () => {
 
 describe("auth mutations", () => {
   it("seeds the current user after registration", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json(user, { status: 201 }));
+    fetchMock.mockResolvedValueOnce(Response.json(publicUser, { status: 201 }));
     const { result } = renderHook(useRegister, { wrapper });
 
     await act(async () => {
-      await result.current.mutateAsync({ ...credentials, displayName: user.displayName });
+      await result.current.mutateAsync({ ...credentials, displayName: publicUser.displayName });
     });
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/auth/register");
@@ -94,7 +95,7 @@ describe("auth mutations", () => {
   it("replaces previous-session data and updates a mounted identity query after login", async () => {
     client.setQueryData(privateQueryKey, ["previous account"]);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
-    fetchMock.mockResolvedValueOnce(Response.json(user));
+    fetchMock.mockResolvedValueOnce(Response.json(publicUser));
     const { result } = renderHook(() => ({ me: useCurrentUser(), login: useLogin() }), { wrapper });
     await waitFor(() => expect(result.current.me.data).toBeNull());
 
@@ -146,7 +147,7 @@ describe("auth mutations", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/auth/login");
 
     await act(async () => {
-      pendingLogin.resolve(Response.json(user));
+      pendingLogin.resolve(Response.json(publicUser));
       await Promise.all(tasks);
     });
 

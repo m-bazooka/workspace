@@ -156,7 +156,7 @@ apps/api/src/
 │  └─ error-handler.ts      Converts errors to Problem Details responses
 ├─ modules/
 │  ├─ auth/                 auth.routes.ts, auth.controller.ts, auth.service.ts, user.repository.ts, session.repository.ts, session.ts, password.ts
-│  ├─ organizations/
+│  ├─ organizations/        organizations.routes.ts, organizations.controller.ts, organizations.service.ts, organizations.repository.ts, slug.ts
 │  ├─ members/
 │  ├─ projects/
 │  ├─ tasks/
@@ -167,7 +167,7 @@ apps/api/src/
 └─ openapi.ts               Registers contract schemas and routes into the OpenAPI document
 ```
 
-Built in Phase 0: `server.ts`, `app.ts`, `config/env.ts`, `db/`, `health/`, `middleware/request-id.ts`, `middleware/error-handler.ts`, and `shared/errors.ts` (`AppError`, `NotFoundError`, `InvalidJsonError`). Built in Phase 1: `middleware/authenticate.ts`, `middleware/validate.ts`, `middleware/csrf.ts`, the auth module files listed above, helmet, and a login-only rate limit. `require-org-member.ts`, the other feature modules, and `openapi.ts` are still the plan. Two places differ from the original plan. Migrations live in `apps/api/migrations/`, outside `src/`, so they are not compiled and the Docker image copies them as they are. There is no `http-logger.ts`: `app.ts` registers `pino-http` directly, with the request ID and redaction of the `authorization` and `cookie` headers, including `set-cookie`. The auth module uses `user.repository.ts` and `session.repository.ts` instead of a single `auth.repository.ts`.
+Built in Phase 0: `server.ts`, `app.ts`, `config/env.ts`, `db/`, `health/`, `middleware/request-id.ts`, `middleware/error-handler.ts`, and `shared/errors.ts` (`AppError`, `NotFoundError`, `InvalidJsonError`). Built in Phase 1: `middleware/authenticate.ts`, `middleware/validate.ts`, `middleware/csrf.ts`, the auth module files listed above, helmet, and a login-only rate limit. Built in Phase 2 so far: `middleware/require-org-member.ts` and the organizations module files listed above. The other feature modules and `openapi.ts` are still the plan. Two places differ from the original plan. Migrations live in `apps/api/migrations/`, outside `src/`, so they are not compiled and the Docker image copies them as they are. There is no `http-logger.ts`: `app.ts` registers `pino-http` directly, with the request ID and redaction of the `authorization` and `cookie` headers, including `set-cookie`. The auth module uses `user.repository.ts` and `session.repository.ts` instead of a single `auth.repository.ts`.
 
 Layer responsibilities and the rule each layer follows:
 
@@ -226,12 +226,12 @@ Concurrency: tasks and projects carry a `version` integer. `PATCH` requires the 
 | POST | /auth/register | public | creates user + session; `201` with the public user and no `Location` header, because this response has no canonical user read URL |
 | POST | /auth/login | public | returns the public user and issues a fresh session; `429` after 20 attempts per minute per IP |
 | POST | /auth/logout | session cookie if present | revokes the presented session and clears the cookie; repeat requests return `204` |
-| GET | /auth/me | session | public user only in Phase 1; memberships come in Phase 2. Responses use `Cache-Control: no-store`. |
+| GET | /auth/me | session | current user plus memberships. Register and login still return the public user only. Responses use `Cache-Control: no-store`. |
 | POST | /auth/password-reset/request | public | always 202 |
 | POST | /auth/password-reset/confirm | public | token + new password |
 | PATCH | /users/me | session | profile |
 | POST | /users/me/password | session | change password |
-| GET / POST | /organizations | session | list mine / create |
+| GET / POST | /organizations | session | list mine / create. Create generates a unique slug from the name, inserts the organization and owner membership in one transaction, and returns `201` with `Location: /api/v1/organizations/:orgId`. |
 | GET / PATCH / DELETE | /organizations/:orgId | member / admin / owner | |
 | GET | /organizations/:orgId/members | member | |
 | PATCH / DELETE | /organizations/:orgId/members/:userId | admin | last-owner rule |

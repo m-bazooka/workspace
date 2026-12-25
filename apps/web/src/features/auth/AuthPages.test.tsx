@@ -14,6 +14,17 @@ const account = {
   displayName: "Alex",
   createdAt: "2026-01-01T00:00:00.000Z",
 };
+const currentUser = { ...account, memberships: [] };
+
+function authResponse(path: unknown, registerStatus = 200) {
+  if (path === `${authPath}/register`) {
+    return Response.json(account, { status: registerStatus });
+  }
+  if (path === `${authPath}/me`) {
+    return Response.json(currentUser);
+  }
+  return Response.json(account);
+}
 const password = " a-long-password ";
 
 function problem(status: number, errors?: { path: string; message: string }[]) {
@@ -67,11 +78,7 @@ describe("auth screens", () => {
   });
 
   it("registers with normalized values, preserves the password, and opens the account page", async () => {
-    fetchMock.mockImplementation((path) =>
-      Promise.resolve(
-        Response.json(account, { status: path === `${authPath}/register` ? 201 : 200 }),
-      ),
-    );
+    fetchMock.mockImplementation((path) => Promise.resolve(authResponse(path, 201)));
     const { user, router } = renderRoute("/register");
     await user.type(screen.getByLabelText("Display name"), " Alex ");
     await fillCredentials(user);
@@ -121,7 +128,7 @@ describe("auth screens", () => {
   it("shows one message for invalid credentials and lets the user retry successfully", async () => {
     fetchMock
       .mockResolvedValueOnce(problem(401))
-      .mockImplementation(() => Promise.resolve(Response.json(account)));
+      .mockImplementation((path) => Promise.resolve(authResponse(path)));
     const { user, router } = renderRoute("/login");
     await fillCredentials(user);
     await user.click(screen.getByRole("button", { name: "Log in" }));
@@ -146,7 +153,7 @@ describe("auth screens", () => {
   it("offers a session-check retry instead of treating a network failure as sign-out", async () => {
     fetchMock
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-      .mockResolvedValueOnce(Response.json(account));
+      .mockResolvedValueOnce(Response.json(currentUser));
     const { user, router } = renderRoute("/account");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not check your session.");
@@ -157,7 +164,7 @@ describe("auth screens", () => {
 
   it("stays on the account after a failed logout and redirects when a retry succeeds", async () => {
     fetchMock
-      .mockResolvedValueOnce(Response.json(account))
+      .mockResolvedValueOnce(Response.json(currentUser))
       .mockResolvedValueOnce(problem(503))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     const { user, router } = renderRoute("/account");

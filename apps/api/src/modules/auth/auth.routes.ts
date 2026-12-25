@@ -51,7 +51,7 @@ export function createAuthRouter(database: Pool, environment: Env["NODE_ENV"]): 
       next();
     },
     authenticate(database),
-    currentUserController,
+    currentUserController(database),
   );
   return router;
 }

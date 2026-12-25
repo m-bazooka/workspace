@@ -1,4 +1,4 @@
-import { problemDetailsSchema, publicUserSchema } from "@workspace/contracts";
+import { currentUserSchema, problemDetailsSchema, publicUserSchema } from "@workspace/contracts";
 import pino from "pino";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,14 +74,14 @@ describe("session auth endpoints", () => {
   });
   afterAll(() => database.end());
 
-  it("returns only the current public user without write headers and never caches the response", async () => {
+  it("returns the current user and memberships without write headers and never caches the response", async () => {
     const cookie = await loginCookie();
     const response = await getCurrentUser(cookie);
 
     expect(response.status).toBe(200);
     expect(response.headers["cache-control"]).toBe("no-store");
-    const user = publicUserSchema.parse(response.body);
-    expect(user).toMatchObject({ email, displayName: "Alex" });
+    const user = currentUserSchema.parse(response.body);
+    expect(user).toMatchObject({ email, displayName: "Alex", memberships: [] });
     expect(response.body).toEqual(user);
     expect(response.headers["set-cookie"]).toBeUndefined();
   });

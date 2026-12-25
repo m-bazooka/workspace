@@ -1,8 +1,14 @@
-import { publicUserSchema, type LoginRequest, type RegisterRequest } from "@workspace/contracts";
+import {
+  currentUserSchema,
+  publicUserSchema,
+  type LoginRequest,
+  type RegisterRequest,
+} from "@workspace/contracts";
 import type { Request, RequestHandler } from "express";
 import type { Pool } from "pg";
 import type { Env } from "../../config/env.js";
 import { UnauthorizedError } from "../../shared/errors.js";
+import { listCurrentUserMemberships } from "../organizations/organizations.service.js";
 import { login, logout, register } from "./auth.service.js";
 import { clearSessionCookie, readSessionToken, setSessionCookie } from "./session.js";
 
@@ -54,9 +60,12 @@ export function logoutController(database: Pool, environment: Env["NODE_ENV"]): 
   };
 }
 
-export const currentUserController: RequestHandler = (req, res) => {
-  if (!req.user) {
-    throw new UnauthorizedError();
-  }
-  res.status(200).json(publicUserSchema.parse(req.user));
-};
+export function currentUserController(database: Pool): RequestHandler {
+  return async (req, res) => {
+    if (!req.user) {
+      throw new UnauthorizedError();
+    }
+    const memberships = await listCurrentUserMemberships(database, req.user.id);
+    res.status(200).json(currentUserSchema.parse({ ...req.user, memberships }));
+  };
+}

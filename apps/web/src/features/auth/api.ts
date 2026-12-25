@@ -1,5 +1,7 @@
 import {
+  currentUserSchema,
   publicUserSchema,
+  type CurrentUser,
   type LoginRequest,
   type PublicUser,
   type RegisterRequest,
@@ -20,9 +22,9 @@ export async function logout(): Promise<void> {
   await apiPost(`${authPath}/logout`);
 }
 
-export async function getCurrentUser(signal?: AbortSignal): Promise<PublicUser | null> {
+export async function getCurrentUser(signal?: AbortSignal): Promise<CurrentUser | null> {
   try {
-    return publicUserSchema.parse(await apiGet(`${authPath}/me`, signal));
+    return currentUserSchema.parse(await apiGet(`${authPath}/me`, signal));
   } catch (error) {
     // A missing session is a normal result. Network and server failures are not.
     if (error instanceof ApiError && error.status === 401) {
