@@ -263,7 +263,7 @@ Note: `TESTING_STRATEGY.md` was added to this step. It said a database outage ma
 
 ## Phase 1 — Registration, login, logout, current user
 
-**Status:** In progress. Step 1.7 at the review stop on `phase-1/csrf-protection`. Steps 1.1–1.6 are on `main`.
+**Status:** In progress. Step 1.8 at the review stop on `phase-1/register`. Steps 1.1–1.7 are on `main`.
 
 **Goal:** A visitor can register, log in, stay logged in across reloads, see who they are, and log out. Sessions live on the server ([ADR-0003](adr/0003-server-side-sessions.md)): the browser holds a random token in an `HttpOnly` cookie, and the database stores only its SHA-256 hash.
 
@@ -375,7 +375,7 @@ Objective: Cross-site forms cannot trigger unsafe requests with the user's cooki
 - [x] Validate `APP_ORIGIN` in `env.ts`, default to the Vite origin locally, and require an explicit origin in production. Document it in `.env.example` and `README.md`.
 - [x] HTTP tests cover missing and foreign headers, accepted writes, untouched reads, and 400 for malformed JSON on a trusted write. Browser smoke test through Vite confirmed the guard and health check behavior.
 - [x] Commit
-- [ ] ⏸ Review stop
+- [x] ⏸ Review stop. [Pull request 17](https://github.com/m-bazooka/workspace/pull/17) merged to `main`.
 
 Files: `apps/api/src/middleware/csrf.ts`, `apps/api/src/config/env.ts`, `apps/api/src/app.ts`, `apps/api/src/server.ts`, `.env.example`, `README.md`, tests
 
@@ -385,13 +385,13 @@ Concepts: what CSRF is, why `SameSite=Lax` alone is not enough, why a custom hea
 
 Objective: `POST /api/v1/auth/register` creates a user and logs them in.
 
-- [ ] `modules/auth/` routes, controller, service, user repository (four layers, ARCHITECTURE.md section 5)
-- [ ] Insert user and session in one transaction (`withTransaction`); set the cookie; `201` with the public user
-- [ ] Integration tests: success sets the cookie with the right flags; duplicate email in any case → 409; missing or weak fields → 422; the response never contains the password hash
-- [ ] Commit
+- [x] `modules/auth/` routes, controller, service, user repository (four layers, ARCHITECTURE.md section 5). Mount registration behind CSRF and Zod validation.
+- [x] Hash the password before opening a transaction. Insert the user and session together with `withTransaction`; after commit, set the cookie and return `201` with the public user and `Cache-Control: no-store`. No `Location`: there is no canonical user read URL for this response.
+- [x] Integration tests: cookie flags and persisted hashes, concurrent case-insensitive duplicates → 409 for the loser, missing or invalid fields (including NUL in a display name) → 422, CSRF failures → 403, credentials excluded from the response body and logs, and a session-insert failure rolls back the user.
+- [x] Commit
 - [ ] ⏸ Review stop
 
-Files: `apps/api/src/modules/auth/auth.routes.ts`, `auth.controller.ts`, `auth.service.ts`, `user.repository.ts`, tests
+Files: `apps/api/src/modules/auth/auth.routes.ts`, `auth.controller.ts`, `auth.service.ts`, `user.repository.ts`, `register.test.ts`; `apps/api/src/app.ts`, `apps/api/src/server.ts`; `packages/contracts/src/auth.ts` and `auth.test.ts`
 
 Concepts: why register is a transaction, mapping a unique-violation error to 409.
 

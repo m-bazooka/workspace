@@ -70,6 +70,15 @@ describe("registerRequestSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rejects a NUL in a display name before it reaches PostgreSQL", () => {
+    const result = registerRequestSchema.safeParse({
+      ...validRegister,
+      displayName: "Al\0ex",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("rejects an invalid email", () => {
     const result = registerRequestSchema.safeParse({
       ...validRegister,
@@ -77,6 +86,15 @@ describe("registerRequestSchema", () => {
     });
 
     expect(result.success).toBe(false);
+  });
+
+  it("rejects an email longer than 254 characters", () => {
+    const email = `alex@${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(57)}`;
+    expect(email).toHaveLength(254);
+    expect(registerRequestSchema.safeParse({ ...validRegister, email }).success).toBe(true);
+    expect(registerRequestSchema.safeParse({ ...validRegister, email: `${email}d` }).success).toBe(
+      false,
+    );
   });
 });
 

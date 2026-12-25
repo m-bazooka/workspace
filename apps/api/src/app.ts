@@ -4,10 +4,12 @@ import helmet from "helmet";
 import type { Pool } from "pg";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
+import type { Env } from "./config/env.js";
 import { readinessHandler } from "./health/health.routes.js";
 import { csrf } from "./middleware/csrf.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requestId } from "./middleware/request-id.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { NotFoundError } from "./shared/errors.js";
 
 const API_V1_PATH = "/api/v1";
@@ -16,6 +18,7 @@ export function createApp(options: {
   logger: Logger;
   appOrigin: string;
   database?: Pool;
+  environment?: Env["NODE_ENV"];
   version?: string;
 }): Express {
   const app = express();
@@ -46,8 +49,13 @@ export function createApp(options: {
     }),
   );
 
-  // Feature routers will be mounted here as they are implemented.
   const apiV1Router = express.Router();
+  if (options.database) {
+    apiV1Router.use(
+      "/auth",
+      createAuthRouter(options.database, options.environment ?? "production"),
+    );
+  }
   app.use(API_V1_PATH, apiV1Router);
 
   app.use((req, _res, next) => {

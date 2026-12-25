@@ -2,9 +2,14 @@ import { z } from "zod";
 
 // Trim and lowercase before the email check so " Alex@Example.com " is stored
 // and compared as "alex@example.com". The database unique index uses lower(email).
-export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
-export const displayNameSchema = z.string().trim().min(1).max(100);
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .refine((value) => !value.includes("\0"), "Display name must not contain a NUL character.");
 
 // Passwords are not trimmed. A leading or trailing space can be part of the secret.
 export const passwordSchema = z.string().min(12).max(128);
